@@ -1,0 +1,910 @@
+{
+ "domains": {
+  "parties": "الأطراف",
+  "products": "المنتجات وإصداراتها",
+  "requests": "طلبات التأمين",
+  "approvals": "الموافقات",
+  "policies": "الوثائق",
+  "claims": "المطالبات",
+  "billing": "الفواتير والتحصيل",
+  "documents": "المستندات والقراءة الآلية",
+  "organisation": "التنظيم والصلاحيات",
+  "workflow": "المهام وسير العمل",
+  "audit": "سجل التدقيق",
+  "service": "خدمة العملاء",
+  "cross": "تقارير جامعة"
+ },
+ "queries": [
+  {
+   "id": "PT-01",
+   "domain": "parties",
+   "ar": "كل الأطراف مرتبة بالاسم، مع النوع والحالة.",
+   "en": "All parties ordered by name, with type and status.",
+   "sql": "SELECT PartyID, Name, Type, Status FROM Parties ORDER BY Name;",
+   "returns": "صف لكل طرف: الرقم، الاسم، النوع (فرد/شركة/وسيط/وكيل)، الحالة.",
+   "returnsEn": "One row per party: ID, name, type (individual/company/broker/agent), status."
+  },
+  {
+   "id": "PT-02",
+   "domain": "parties",
+   "ar": "الأطراف النشطة فقط مع عدد وثائقها.",
+   "en": "Active parties with their policy count.",
+   "sql": "SELECT p.PartyID, p.Name, COUNT(pl.PolicyID) AS Policies\nFROM Parties p\nLEFT JOIN Policies pl ON pl.PartyID = p.PartyID\nWHERE p.Status = 'Active'\nGROUP BY p.PartyID, p.Name\nORDER BY Policies DESC, p.Name;",
+   "returns": "الطرف وعدد وثائقه (صفر للأطراف بلا وثائق).",
+   "returnsEn": "Each party and how many policies it holds (zero for parties without any)."
+  },
+  {
+   "id": "PT-03",
+   "domain": "parties",
+   "ar": "وسيلة الاتصال الرئيسية لكل طرف.",
+   "en": "The primary contact of every party.",
+   "sql": "SELECT p.PartyID, p.Name, c.ContactType, c.Value\nFROM Parties p\nJOIN PartyContacts c ON c.PartyID = p.PartyID AND c.IsPrimary = 1\nORDER BY p.Name;",
+   "returns": "طرف واحد لكل صف مع نوع وسيلة الاتصال وقيمتها.",
+   "returnsEn": "One party per row, with the contact type and its value."
+  },
+  {
+   "id": "PT-04",
+   "domain": "parties",
+   "ar": "الأطراف التي ليس لها أي وسيلة اتصال مسجلة (anti-join).",
+   "en": "Parties with no contact recorded at all (anti-join).",
+   "sql": "SELECT p.PartyID, p.Name, p.Type\nFROM Parties p\nLEFT JOIN PartyContacts c ON c.PartyID = p.PartyID\nWHERE c.ContactID IS NULL\nORDER BY p.Name;",
+   "returns": "الأطراف التي لا يوجد لها صف في PartyContacts.",
+   "returnsEn": "Parties with no row at all in PartyContacts."
+  },
+  {
+   "id": "PT-05",
+   "domain": "parties",
+   "ar": "الأطراف التي لها أكثر من عنوان (GROUP BY + HAVING).",
+   "en": "Parties with more than one address (GROUP BY + HAVING).",
+   "sql": "SELECT p.PartyID, p.Name, COUNT(a.AddressID) AS Addresses\nFROM Parties p\nJOIN PartyAddresses a ON a.PartyID = p.PartyID\nGROUP BY p.PartyID, p.Name\nHAVING COUNT(a.AddressID) > 1\nORDER BY Addresses DESC;",
+   "returns": "الأطراف وعدد عناوينها، للأطراف التي لديها أكثر من عنوان.",
+   "returnsEn": "Parties and their address count, only those with more than one address."
+  },
+  {
+   "id": "PT-06",
+   "domain": "parties",
+   "ar": "الأطراف المصنّفة شركات، مع العنوان الرئيسي والمدينة.",
+   "en": "Corporate parties with their primary address.",
+   "sql": "SELECT p.PartyID, p.Name, a.Address, a.AddressType\nFROM Parties p\nJOIN PartyAddresses a ON a.PartyID = p.PartyID AND a.IsPrimary = 1\nWHERE p.Type = 'Corporate'\nORDER BY p.Name;",
+   "returns": "الشركات وعناوينها الرئيسية.",
+   "returnsEn": "Companies and their primary address."
+  },
+  {
+   "id": "PT-07",
+   "domain": "parties",
+   "ar": "بحث عن طرف بالاسم أو بوسيلة اتصال (LIKE).",
+   "en": "Search a party by name or by contact value (LIKE).",
+   "sql": "SELECT DISTINCT p.PartyID, p.Name, p.Type\nFROM Parties p\nLEFT JOIN PartyContacts c ON c.PartyID = p.PartyID\nWHERE p.Name LIKE '%Nile%' OR c.Value LIKE '%Nile%'\nORDER BY p.Name;",
+   "returns": "كل طرف يطابق الاسم أو وسيلة الاتصال كلمة البحث.",
+   "returnsEn": "Every party whose name or contact matches the search word."
+  },
+  {
+   "id": "PT-08",
+   "domain": "parties",
+   "ar": "توزيع الأطراف حسب النوع والحالة (تجميع متقاطع).",
+   "en": "Party count by type and status.",
+   "sql": "SELECT Type, Status, COUNT(*) AS Parties\nFROM Parties\nGROUP BY Type, Status\nORDER BY Type, Status;",
+   "returns": "عدد الأطراف لكل تركيبة نوع/حالة.",
+   "returnsEn": "Party count for each type/status combination."
+  },
+  {
+   "id": "PT-09",
+   "domain": "parties",
+   "ar": "الأطراف التي لا وثائق لها إطلاقًا (NOT EXISTS).",
+   "en": "Parties with no policies at all (NOT EXISTS).",
+   "sql": "SELECT p.PartyID, p.Name\nFROM Parties p\nWHERE NOT EXISTS (SELECT 1 FROM Policies pl WHERE pl.PartyID = p.PartyID)\nORDER BY p.Name;",
+   "returns": "الأطراف التي لم تُصدر لها أي وثيقة.",
+   "returnsEn": "Parties with no policy ever issued to them."
+  },
+  {
+   "id": "PT-10",
+   "domain": "parties",
+   "ar": "أعلى عشرة أطراف بعدد المطالبات.",
+   "en": "Top ten parties by number of claims.",
+   "sql": "SELECT p.PartyID, p.Name, COUNT(c.ClaimID) AS Claims\nFROM Parties p\nJOIN Policies pl ON pl.PartyID = p.PartyID\nJOIN Claims c ON c.PolicyID = pl.PolicyID\nGROUP BY p.PartyID, p.Name\nORDER BY Claims DESC\nLIMIT 10;",
+   "returns": "أعلى عشرة أطراف بعدد المطالبات.",
+   "returnsEn": "The ten parties with the most claims."
+  },
+  {
+   "id": "PR-01",
+   "domain": "products",
+   "ar": "كل المنتجات وحالتها وعدد إصداراتها.",
+   "en": "Every product with its status and version count.",
+   "sql": "SELECT ip.ProductID, ip.ProductName, ip.ProductStatus, COUNT(pv.ProductVersionID) AS Versions\nFROM InsuranceProducts ip\nLEFT JOIN ProductVersions pv ON pv.ProductID = ip.ProductID\nGROUP BY ip.ProductID, ip.ProductName, ip.ProductStatus\nORDER BY ip.ProductName;",
+   "returns": "المنتج وعدد إصداراته.",
+   "returnsEn": "Each product and how many versions it has."
+  },
+  {
+   "id": "PR-02",
+   "domain": "products",
+   "ar": "الإصدار الساري لكل منتج اليوم.",
+   "en": "The version in force today for each product.",
+   "sql": "SELECT ip.ProductID, ip.ProductName, pv.ProductVersionID, pv.VersionNumber,\n       pv.EffectiveDate, pv.ExpiryDate\nFROM InsuranceProducts ip\nJOIN ProductVersions pv ON pv.ProductID = ip.ProductID\nWHERE pv.Status = 'Active'\n  AND pv.EffectiveDate <= CURRENT_DATE\n  AND (pv.ExpiryDate IS NULL OR pv.ExpiryDate >= CURRENT_DATE)\nORDER BY ip.ProductName;",
+   "returns": "إصدار واحد (أو أكثر) لكل منتج ساري اليوم.",
+   "returnsEn": "The version (or versions) in force today for each product."
+  },
+  {
+   "id": "PR-03",
+   "domain": "products",
+   "ar": "الإصدارات التي انتهت صلاحيتها ولم تُستبدل.",
+   "en": "Versions that expired and were never replaced.",
+   "sql": "SELECT pv.ProductVersionID, ip.ProductName, pv.VersionNumber, pv.ExpiryDate\nFROM ProductVersions pv\nJOIN InsuranceProducts ip ON ip.ProductID = pv.ProductID\nWHERE pv.ExpiryDate IS NOT NULL AND pv.ExpiryDate < CURRENT_DATE\nORDER BY pv.ExpiryDate DESC;",
+   "returns": "الإصدارات المنتهية وتواريخ انتهائها.",
+   "returnsEn": "Versions that have expired, with their end dates."
+  },
+  {
+   "id": "PR-04",
+   "domain": "products",
+   "ar": "عدد الوثائق لكل إصدار منتج (لقياس أي إصدار يُستخدم فعلًا).",
+   "en": "Policy count per product version (which version is actually used).",
+   "sql": "SELECT pv.ProductVersionID, ip.ProductName, pv.VersionNumber, COUNT(p.PolicyID) AS Policies\nFROM ProductVersions pv\nJOIN InsuranceProducts ip ON ip.ProductID = pv.ProductID\nLEFT JOIN Policies p ON p.ProductVersionID = pv.ProductVersionID\nGROUP BY pv.ProductVersionID, ip.ProductName, pv.VersionNumber\nORDER BY Policies DESC;",
+   "returns": "كل إصدار وعدد الوثائق الصادرة عليه.",
+   "returnsEn": "Each version and how many policies were issued on it."
+  },
+  {
+   "id": "PR-05",
+   "domain": "products",
+   "ar": "المنتجات التي لا إصدارات لها (منتج غير جاهز للبيع).",
+   "en": "Products with no versions at all (not sellable yet).",
+   "sql": "SELECT ip.ProductID, ip.ProductName\nFROM InsuranceProducts ip\nLEFT JOIN ProductVersions pv ON pv.ProductID = ip.ProductID\nWHERE pv.ProductVersionID IS NULL;",
+   "returns": "المنتجات التي لا يوجد لها أي إصدار.",
+   "returnsEn": "Products with no version at all."
+  },
+  {
+   "id": "PR-06",
+   "domain": "products",
+   "ar": "متوسط عدد الوثائق لكل منتج.",
+   "en": "Average number of policies per product.",
+   "sql": "SELECT ip.ProductName, COUNT(p.PolicyID) AS Policies\nFROM InsuranceProducts ip\nLEFT JOIN ProductVersions pv ON pv.ProductID = ip.ProductID\nLEFT JOIN Policies p ON p.ProductVersionID = pv.ProductVersionID\nGROUP BY ip.ProductName\nORDER BY Policies DESC;",
+   "returns": "عدد الوثائق لكل منتج، ومنه يُحسب المتوسط.",
+   "returnsEn": "Policies per product, which gives the average."
+  },
+  {
+   "id": "RQ-01",
+   "domain": "requests",
+   "ar": "الطلبات المفتوحة مع الطرف والمنتج وعمر الطلب بالأيام.",
+   "en": "Open requests with party, product and age in days.",
+   "sql": "SELECT r.RequestID, r.RequestDate, p.Name AS PartyName, ip.ProductName,\n       DATEDIFF(CURRENT_DATE, r.RequestDate) AS DaysOpen\nFROM InsuranceRequests r\nJOIN Parties p ON p.PartyID = r.PartyID\nJOIN InsuranceProducts ip ON ip.ProductID = r.ProductID\nWHERE r.Status IN ('Submitted', 'UnderReview')\nORDER BY DaysOpen DESC;",
+   "returns": "الطلبات غير المحسومة، الأقدم أولًا.",
+   "returnsEn": "Requests still undecided, oldest first."
+  },
+  {
+   "id": "RQ-02",
+   "domain": "requests",
+   "ar": "الطلبات التي تحولت إلى وثائق، مع رقم الوثيقة.",
+   "en": "Requests that became policies, with the policy number.",
+   "sql": "SELECT r.RequestID, r.RequestDate, p.Name AS PartyName, pl.PolicyID, pl.IssueDate\nFROM InsuranceRequests r\nJOIN Parties p ON p.PartyID = r.PartyID\nLEFT JOIN Policies pl ON pl.RequestID = r.RequestID\nWHERE r.Status = 'Converted'\nORDER BY r.RequestID DESC;",
+   "returns": "كل طلب محوّل والوثيقة الناتجة عنه (أو NULL إن لم تُصدر).",
+   "returnsEn": "Every converted request and the policy it produced (NULL if none)."
+  },
+  {
+   "id": "RQ-03",
+   "domain": "requests",
+   "ar": "الطلبات الموافق عليها ولم تُحوَّل بعد إلى وثيقة (معلّقة في الطابور).",
+   "en": "Approved requests not yet converted to a policy (stuck in the queue).",
+   "sql": "SELECT r.RequestID, r.RequestDate, p.Name AS PartyName, ip.ProductName\nFROM InsuranceRequests r\nJOIN Parties p ON p.PartyID = r.PartyID\nJOIN InsuranceProducts ip ON ip.ProductID = r.ProductID\nWHERE r.Status = 'Approved'\n  AND NOT EXISTS (SELECT 1 FROM Policies pl WHERE pl.RequestID = r.RequestID)\nORDER BY r.RequestDate;",
+   "returns": "الطلبات الجاهزة للتحويل ولم تُحوَّل.",
+   "returnsEn": "Requests approved and ready to convert but not converted yet."
+  },
+  {
+   "id": "RQ-04",
+   "domain": "requests",
+   "ar": "عدد الطلبات لكل حالة.",
+   "en": "Request count per status.",
+   "sql": "SELECT Status, COUNT(*) AS Requests\nFROM InsuranceRequests\nGROUP BY Status\nORDER BY Requests DESC;",
+   "returns": "عدد الطلبات في كل حالة.",
+   "returnsEn": "How many requests sit in each status."
+  },
+  {
+   "id": "RQ-05",
+   "domain": "requests",
+   "ar": "متوسط المدة من الطلب إلى الإصدار بالأيام.",
+   "en": "Average days from request to policy issue.",
+   "sql": "SELECT ROUND(AVG(DATEDIFF(pl.IssueDate, r.RequestDate)), 1) AS AvgDaysToIssue,\n       COUNT(*) AS ConvertedRequests\nFROM InsuranceRequests r\nJOIN Policies pl ON pl.RequestID = r.RequestID;",
+   "returns": "صف واحد: المتوسط بالأيام وعدد الطلبات المحوّلة.",
+   "returnsEn": "One row: the average in days and how many requests were converted."
+  },
+  {
+   "id": "RQ-06",
+   "domain": "requests",
+   "ar": "طلبات كل وسيط (الأطراف من نوع Broker) مع عددها.",
+   "en": "Requests per broker (parties of type Broker).",
+   "sql": "SELECT p.PartyID, p.Name AS Broker, COUNT(r.RequestID) AS Requests\nFROM Parties p\nJOIN InsuranceRequests r ON r.PartyID = p.PartyID\nWHERE p.Type = 'Broker'\nGROUP BY p.PartyID, p.Name\nORDER BY Requests DESC;",
+   "returns": "كل وسيط وعدد الطلبات التي قدّمها.",
+   "returnsEn": "Each broker and how many requests it submitted."
+  },
+  {
+   "id": "RQ-07",
+   "domain": "requests",
+   "ar": "الطلبات التي لا يوجد لها أي سجل موافقة.",
+   "en": "Requests with no approval record at all.",
+   "sql": "SELECT r.RequestID, r.RequestDate, r.Status\nFROM InsuranceRequests r\nLEFT JOIN ApprovalInstances a ON a.RequestID = r.RequestID\nWHERE a.ApprovalID IS NULL\nORDER BY r.RequestDate DESC;",
+   "returns": "الطلبات التي لم يُسجَّل عليها قرار موافقة.",
+   "returnsEn": "Requests with no approval record on them."
+  },
+  {
+   "id": "AP-01",
+   "domain": "approvals",
+   "ar": "الموافقات المعلّقة مع نوع الموضوع (مطالبة/وثيقة/طلب) ورقمه.",
+   "en": "Pending approvals with subject type and id.",
+   "sql": "SELECT a.ApprovalID, w.WorkflowName, a.Status,\n       CASE WHEN a.ClaimID IS NOT NULL THEN 'Claim'\n            WHEN a.PolicyID IS NOT NULL THEN 'Policy'\n            ELSE 'Request' END AS SubjectType,\n       COALESCE(a.ClaimID, a.PolicyID, a.RequestID) AS SubjectID\nFROM ApprovalInstances a\nJOIN ApprovalWorkflows w ON w.WorkflowID = a.WorkflowID\nWHERE a.Status = 'Pending'\nORDER BY a.ApprovalID DESC;",
+   "returns": "كل موافقة معلّقة ونوع موضوعها ورقمه.",
+   "returnsEn": "Each pending approval, with the type of its subject and its number."
+  },
+  {
+   "id": "AP-02",
+   "domain": "approvals",
+   "ar": "متوسط زمن القرار لكل سير عمل (بالساعات).",
+   "en": "Average decision time per workflow, in hours.",
+   "sql": "SELECT w.WorkflowName,\n       ROUND(AVG(TIMESTAMPDIFF(HOUR, a.ApprovalID, a.DecisionDate)), 1) AS AvgHours\nFROM ApprovalInstances a\nJOIN ApprovalWorkflows w ON w.WorkflowID = a.WorkflowID\nWHERE a.DecisionDate IS NOT NULL\nGROUP BY w.WorkflowName\nORDER BY AvgHours DESC;",
+   "returns": "متوسط الزمن من إنشاء الموافقة إلى القرار، لكل سير عمل.",
+   "returnsEn": "Average time from creating the approval to deciding it, per workflow."
+  },
+  {
+   "id": "AP-03",
+   "domain": "approvals",
+   "ar": "الموافقات التي تجاوزت ٣٠ يومًا دون قرار.",
+   "en": "Approvals older than 30 days with no decision.",
+   "sql": "SELECT a.ApprovalID, w.WorkflowName, a.Status,\n       DATEDIFF(CURRENT_DATE, (SELECT MIN(Timestamp) FROM AuditLogs l WHERE l.Details LIKE CONCAT('%', a.ApprovalID, '%'))) AS DaysIdle\nFROM ApprovalInstances a\nJOIN ApprovalWorkflows w ON w.WorkflowID = a.WorkflowID\nWHERE a.Status IN ('Pending', 'Escalated')\nORDER BY a.ApprovalID;",
+   "returns": "الموافقات المفتوحة وعدد الأيام منذ أول أثر لها في سجل التدقيق.",
+   "returnsEn": "Open approvals and how many days since their first trace in the audit log."
+  },
+  {
+   "id": "AP-04",
+   "domain": "approvals",
+   "ar": "عدد القرارات لكل مُراجع.",
+   "en": "Decision count per reviewer.",
+   "sql": "SELECT u.UserID, u.FullName, a.Status, COUNT(*) AS Decisions\nFROM ApprovalInstances a\nJOIN Users u ON u.UserID = a.ReviewerUserID\nWHERE a.DecisionDate IS NOT NULL\nGROUP BY u.UserID, u.FullName, a.Status\nORDER BY Decisions DESC;",
+   "returns": "لكل مُراجع عدد قراراته موزعة على الحالات.",
+   "returnsEn": "For each reviewer, their decisions split by status."
+  },
+  {
+   "id": "AP-05",
+   "domain": "approvals",
+   "ar": "سير العمل النشط وعدد الموافقات المعلّقة عليه.",
+   "en": "Active workflows and their pending approval count.",
+   "sql": "SELECT w.WorkflowID, w.WorkflowName, w.Version, COUNT(a.ApprovalID) AS Pending\nFROM ApprovalWorkflows w\nLEFT JOIN ApprovalInstances a ON a.WorkflowID = w.WorkflowID AND a.Status = 'Pending'\nWHERE w.IsActive = 1\nGROUP BY w.WorkflowID, w.WorkflowName, w.Version\nORDER BY Pending DESC;",
+   "returns": "سير العمل الفعّال وعدد الموافقات المعلّقة عليه.",
+   "returnsEn": "Active workflows and how many approvals are waiting on each."
+  },
+  {
+   "id": "PL-01",
+   "domain": "policies",
+   "ar": "الوثائق السارية اليوم مع الطرف والمنتج وعدد الأيام المتبقية.",
+   "en": "Policies in force today with party, product and days left.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, ip.ProductName, pl.IssueDate, pl.ExpiryDate,\n       DATEDIFF(pl.ExpiryDate, CURRENT_DATE) AS DaysLeft\nFROM Policies pl\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nJOIN ProductVersions pv ON pv.ProductVersionID = pl.ProductVersionID\nJOIN InsuranceProducts ip ON ip.ProductID = pv.ProductID\nWHERE pl.Status = 'Active' AND pl.ExpiryDate >= CURRENT_DATE\nORDER BY DaysLeft;",
+   "returns": "الوثائق النشطة وتواريخ انتهائها وعدد الأيام المتبقية.",
+   "returnsEn": "Active policies, their end dates and the days remaining."
+  },
+  {
+   "id": "PL-02",
+   "domain": "policies",
+   "ar": "الوثائق التي تنتهي خلال ٣٠ يومًا (قائمة تجديد).",
+   "en": "Policies expiring in the next 30 days (renewal list).",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, pl.ExpiryDate,\n       DATEDIFF(pl.ExpiryDate, CURRENT_DATE) AS DaysLeft\nFROM Policies pl\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nWHERE pl.Status = 'Active'\n  AND pl.ExpiryDate BETWEEN CURRENT_DATE AND DATE_ADD(CURRENT_DATE, INTERVAL 30 DAY)\nORDER BY pl.ExpiryDate;",
+   "returns": "الوثائق التي تنتهي خلال شهر.",
+   "returnsEn": "Policies expiring within a month."
+  },
+  {
+   "id": "PL-03",
+   "domain": "policies",
+   "ar": "الوثائق المنتهية التي لم تُجدد (انتهت صلاحيتها ولا وثيقة تالية لها).",
+   "en": "Expired policies never renewed.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, pl.ExpiryDate\nFROM Policies pl\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nWHERE pl.ExpiryDate < CURRENT_DATE\n  AND NOT EXISTS (SELECT 1 FROM Policies n WHERE n.RenewedFromPolicyID = pl.PolicyID)\nORDER BY pl.ExpiryDate DESC;",
+   "returns": "الوثائق المنتهية بلا تجديد مسجّل.",
+   "returnsEn": "Expired policies with no renewal recorded."
+  },
+  {
+   "id": "PL-04",
+   "domain": "policies",
+   "ar": "سلسلة التجديد: كل وثيقة والوثيقة التي جاءت منها.",
+   "en": "Renewal chain: each policy and the policy it replaced.",
+   "sql": "SELECT n.PolicyID AS NewPolicy, n.IssueDate AS NewIssue, o.PolicyID AS OldPolicy, o.ExpiryDate AS OldExpiry\nFROM Policies n\nJOIN Policies o ON o.PolicyID = n.RenewedFromPolicyID\nORDER BY n.PolicyID DESC;",
+   "returns": "أزواج الوثائق المتجددة.",
+   "returnsEn": "Pairs of renewed policies."
+  },
+  {
+   "id": "PL-05",
+   "domain": "policies",
+   "ar": "الوثائق الصادرة بدون طلب (تجديدات) مقابل الصادرة عن طلب.",
+   "en": "Policies issued without a request (renewals) versus from a request.",
+   "sql": "SELECT CASE WHEN RequestID IS NULL THEN 'Renewal / no request' ELSE 'From request' END AS Source,\n       COUNT(*) AS Policies\nFROM Policies\nGROUP BY Source;",
+   "returns": "عدد الوثائق في كل مصدر.",
+   "returnsEn": "How many policies came from each source."
+  },
+  {
+   "id": "PL-06",
+   "domain": "policies",
+   "ar": "الوثائق التي لم يُدخل لها ملف بيانات (PolicyDetails) بعد.",
+   "en": "Policies whose data sheet (PolicyDetails) has not been filled in yet.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, pl.IssueDate\nFROM Policies pl\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nLEFT JOIN PolicyDetails d ON d.PolicyID = pl.PolicyID\nWHERE d.PolicyID IS NULL\nORDER BY pl.IssueDate DESC;",
+   "returns": "الوثائق بلا صف في PolicyDetails.",
+   "returnsEn": "Policies with no row in PolicyDetails."
+  },
+  {
+   "id": "PL-07",
+   "domain": "policies",
+   "ar": "الوثائق البحرية حسب ميناء الوصول (من PolicyDetails).",
+   "en": "Marine policies grouped by destination port (from PolicyDetails).",
+   "sql": "SELECT d.VoyageTo, COUNT(*) AS Policies, SUM(d.TotalPremium) AS Premium\nFROM PolicyDetails d\nWHERE d.VoyageTo IS NOT NULL\nGROUP BY d.VoyageTo\nORDER BY Premium DESC;",
+   "returns": "لكل ميناء وصول: عدد الوثائق ومجموع الأقساط.",
+   "returnsEn": "Per port of arrival: policy count and total premium."
+  },
+  {
+   "id": "PL-08",
+   "domain": "policies",
+   "ar": "الوثائق التي تحمل شرطًا معينًا (مثال: الكود 1018 - استثناء أخطار الحرب).",
+   "en": "Policies carrying a given condition code (example: 1018 war exclusion).",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, c.Code, c.ConditionText\nFROM PolicyConditions c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nWHERE c.Code = '1018'\nORDER BY pl.PolicyID DESC;",
+   "returns": "الوثائق التي تحمل الكود المطلوب ونص الشرط.",
+   "returnsEn": "Policies carrying the requested condition code, with its wording."
+  },
+  {
+   "id": "PL-09",
+   "domain": "policies",
+   "ar": "الوثائق التي دخلت من مسح ضوئي (EnteredFromScan = 1).",
+   "en": "Policies whose data sheet came from a scan.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, d.PolicyNumber, d.UpdatedAt\nFROM PolicyDetails d\nJOIN Policies pl ON pl.PolicyID = d.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nWHERE d.EnteredFromScan = 1\nORDER BY d.UpdatedAt DESC;",
+   "returns": "الوثائق التي أُدخلت بياناتها من مسح، وتاريخ آخر تحديث.",
+   "returnsEn": "Policies entered from a scan, with the last update date."
+  },
+  {
+   "id": "PL-10",
+   "domain": "policies",
+   "ar": "إجمالي الأقساط والوثائق لكل منتج من بيانات الوثيقة.",
+   "en": "Total premium and policy count per product, from the policy sheet.",
+   "sql": "SELECT ip.ProductName, COUNT(*) AS Policies, SUM(d.TotalPremium) AS TotalPremium,\n       ROUND(AVG(d.TotalPremium), 2) AS AvgPremium\nFROM PolicyDetails d\nJOIN Policies pl ON pl.PolicyID = d.PolicyID\nJOIN ProductVersions pv ON pv.ProductVersionID = pl.ProductVersionID\nJOIN InsuranceProducts ip ON ip.ProductID = pv.ProductID\nWHERE d.TotalPremium IS NOT NULL\nGROUP BY ip.ProductName\nORDER BY TotalPremium DESC;",
+   "returns": "لكل منتج: عدد الوثائق، مجموع الأقساط، ومتوسطها.",
+   "returnsEn": "Per product: policy count, total premium and average premium."
+  },
+  {
+   "id": "PL-11",
+   "domain": "policies",
+   "ar": "الوثائق التي مجموع قسطها لا يساوي (الأساسي − الخصم + المصاريف).",
+   "en": "Policies whose total premium does not equal base − discount + fees.",
+   "sql": "SELECT PolicyID, BasePremium, Discount, IssueFees, TotalPremium,\n       (BasePremium - COALESCE(Discount,0) + COALESCE(IssueFees,0)) AS Expected\nFROM PolicyDetails\nWHERE TotalPremium IS NOT NULL AND BasePremium IS NOT NULL\n  AND ABS(TotalPremium - (BasePremium - COALESCE(Discount,0) + COALESCE(IssueFees,0))) > 0.01;",
+   "returns": "الوثائق التي فيها اختلاف حسابي بين القسط الإجمالي ومكوناته (فحص جودة بيانات).",
+   "returnsEn": "Policies where the total premium does not match its own parts (data quality check)."
+  },
+  {
+   "id": "PL-12",
+   "domain": "policies",
+   "ar": "الوثائق حسب الفرع (PolicyDetails.Branch).",
+   "en": "Policies per branch.",
+   "sql": "SELECT COALESCE(Branch, '(غير محدد)') AS Branch, COUNT(*) AS Policies\nFROM PolicyDetails\nGROUP BY COALESCE(Branch, '(غير محدد)')\nORDER BY Policies DESC;",
+   "returns": "عدد الوثائق لكل فرع.",
+   "returnsEn": "Policies per branch."
+  },
+  {
+   "id": "CL-01",
+   "domain": "claims",
+   "ar": "كل المطالبات المفتوحة مع عمرها بالأيام.",
+   "en": "All open claims with their age in days.",
+   "sql": "SELECT c.ClaimID, c.ClaimDate, pt.Name AS PartyName, c.Amount,\n       DATEDIFF(CURRENT_DATE, c.ClaimDate) AS DaysOpen\nFROM Claims c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nWHERE c.Status IN ('Submitted', 'UnderReview')\nORDER BY DaysOpen DESC;",
+   "returns": "المطالبات غير المحسومة، الأقدم أولًا.",
+   "returnsEn": "Claims still undecided, oldest first."
+  },
+  {
+   "id": "CL-02",
+   "domain": "claims",
+   "ar": "نسبة الخسارة لكل منتج: المطالبات ÷ الأقساط.",
+   "en": "Loss ratio per product: claims divided by premium.",
+   "sql": "SELECT ip.ProductName,\n       SUM(c.Amount) AS ClaimsAmount,\n       (SELECT SUM(d.TotalPremium) FROM PolicyDetails d\n         JOIN Policies p2 ON p2.PolicyID = d.PolicyID\n         JOIN ProductVersions v2 ON v2.ProductVersionID = p2.ProductVersionID\n        WHERE v2.ProductID = ip.ProductID) AS Premium,\n       ROUND(SUM(c.Amount) / NULLIF((SELECT SUM(d.TotalPremium) FROM PolicyDetails d\n         JOIN Policies p2 ON p2.PolicyID = d.PolicyID\n         JOIN ProductVersions v2 ON v2.ProductVersionID = p2.ProductVersionID\n        WHERE v2.ProductID = ip.ProductID), 0) * 100, 1) AS LossPct\nFROM Claims c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN ProductVersions pv ON pv.ProductVersionID = pl.ProductVersionID\nJOIN InsuranceProducts ip ON ip.ProductID = pv.ProductID\nGROUP BY ip.ProductID, ip.ProductName\nORDER BY LossPct DESC;",
+   "returns": "لكل منتج: مجموع المطالبات، مجموع الأقساط، ونسبة الخسارة %.",
+   "returnsEn": "Per product: total claims, total premium and the loss ratio %."
+  },
+  {
+   "id": "CL-03",
+   "domain": "claims",
+   "ar": "المطالبات التي تتجاوز مبلغها ٥٠٪ من القيمة المؤمنة للوثيقة.",
+   "en": "Claims above 50% of the policy insured value.",
+   "sql": "SELECT c.ClaimID, c.Amount, d.InsuredValue,\n       ROUND(c.Amount / NULLIF(d.InsuredValue,0) * 100, 1) AS PctOfInsuredValue\nFROM Claims c\nJOIN PolicyDetails d ON d.PolicyID = c.PolicyID\nWHERE d.InsuredValue IS NOT NULL AND c.Amount > d.InsuredValue * 0.5\nORDER BY PctOfInsuredValue DESC;",
+   "returns": "المطالبات الكبيرة نسبةً إلى القيمة المؤمنة.",
+   "returnsEn": "Claims that are large relative to the sum insured."
+  },
+  {
+   "id": "CL-04",
+   "domain": "claims",
+   "ar": "الوثائق التي عليها أكثر من مطالبة.",
+   "en": "Policies with more than one claim.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, COUNT(*) AS Claims, SUM(c.Amount) AS Total\nFROM Claims c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nGROUP BY pl.PolicyID, pt.Name\nHAVING COUNT(*) > 1\nORDER BY Claims DESC, Total DESC;",
+   "returns": "الوثائق متعددة المطالبات ومجموع مبالغها.",
+   "returnsEn": "Policies with more than one claim, and the total claimed on them."
+  },
+  {
+   "id": "CL-05",
+   "domain": "claims",
+   "ar": "المطالبات التي لا مستندات لها (خطر امتثال).",
+   "en": "Claims with no documents attached (compliance risk).",
+   "sql": "SELECT c.ClaimID, c.ClaimDate, c.Amount\nFROM Claims c\nLEFT JOIN Documents d ON d.ClaimID = c.ClaimID\nWHERE d.DocumentID IS NULL\nORDER BY c.ClaimDate DESC;",
+   "returns": "المطالبات بلا أي مستند مرفوع.",
+   "returnsEn": "Claims with no document attached at all."
+  },
+  {
+   "id": "CL-06",
+   "domain": "claims",
+   "ar": "متوسط مبلغ المطالبة لكل حالة.",
+   "en": "Average claim amount per status.",
+   "sql": "SELECT Status, COUNT(*) AS Claims, ROUND(AVG(Amount), 2) AS AvgAmount, SUM(Amount) AS Total\nFROM Claims\nGROUP BY Status\nORDER BY Total DESC;",
+   "returns": "لكل حالة مطالبة: العدد، المتوسط، والمجموع.",
+   "returnsEn": "Per claim status: count, average and total."
+  },
+  {
+   "id": "CL-07",
+   "domain": "claims",
+   "ar": "أكبر عشر مطالبات في المحفظة.",
+   "en": "The ten largest claims in the portfolio.",
+   "sql": "SELECT c.ClaimID, pt.Name AS PartyName, c.Amount, c.Status\nFROM Claims c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nORDER BY c.Amount DESC\nLIMIT 10;",
+   "returns": "أكبر عشرة مطالبات مع أطرافها.",
+   "returnsEn": "The ten largest claims, with their parties."
+  },
+  {
+   "id": "CL-08",
+   "domain": "claims",
+   "ar": "المطالبات المسوّاة مقابل المرفوضة، بعددها ونسبتها.",
+   "en": "Settled versus rejected claims, count and share.",
+   "sql": "SELECT Status, COUNT(*) AS Claims,\n       ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM Claims), 1) AS SharePct\nFROM Claims\nWHERE Status IN ('Settled','Rejected')\nGROUP BY Status;",
+   "returns": "عدد ونسبة المطالبات المسوّاة والمرفوضة.",
+   "returnsEn": "Count and share of settled versus rejected claims."
+  },
+  {
+   "id": "BL-01",
+   "domain": "billing",
+   "ar": "الفواتير غير المسددة مع المتبقي وعمر الدين.",
+   "en": "Unpaid invoices with balance and age.",
+   "sql": "SELECT InvoiceID, PartyName, Amount, Paid, Balance, DaysOutstanding, AgeBucket\nFROM vw_OutstandingInvoice\nORDER BY DaysOutstanding DESC;",
+   "returns": "كل فاتورة عليها رصيد، ومدة تأخرها وتصنيفها العمري.",
+   "returnsEn": "Every invoice with a balance, how late it is and its ageing band."
+  },
+  {
+   "id": "BL-02",
+   "domain": "billing",
+   "ar": "إجمالي التحصيل والمتبقي لكل طريقة دفع.",
+   "en": "Collected and outstanding totals per payment method.",
+   "sql": "SELECT Method, COUNT(*) AS Payments, SUM(Amount) AS Collected\nFROM Payments\nWHERE Status = 'Cleared'\nGROUP BY Method\nORDER BY Collected DESC;",
+   "returns": "لكل طريقة دفع: عدد الدفعات ومجموعها.",
+   "returnsEn": "Per payment method: number of payments and their total."
+  },
+  {
+   "id": "BL-03",
+   "domain": "billing",
+   "ar": "الفواتير المسددة بالكامل مقابل الجزئية مقابل المتأخرة.",
+   "en": "Fully paid, partially paid and overdue invoices.",
+   "sql": "SELECT InvoiceStatus, COUNT(*) AS Invoices, SUM(Balance) AS Outstanding\nFROM vw_OutstandingInvoice\nGROUP BY InvoiceStatus;",
+   "returns": "عدد الفواتير والمتبقي لكل حالة.",
+   "returnsEn": "Invoice count and outstanding amount per status."
+  },
+  {
+   "id": "BL-04",
+   "domain": "billing",
+   "ar": "الدفعات التي تجاوزت مبلغ فاتورتها (فحص جودة).",
+   "en": "Payments exceeding their invoice amount (quality check).",
+   "sql": "SELECT i.InvoiceID, i.Amount, SUM(p.Amount) AS Paid\nFROM Invoices i\nJOIN Payments p ON p.InvoiceID = i.InvoiceID AND p.Status = 'Cleared'\nGROUP BY i.InvoiceID, i.Amount\nHAVING SUM(p.Amount) > i.Amount;",
+   "returns": "الفواتير التي دُفع عليها أكثر من قيمتها.",
+   "returnsEn": "Invoices paid for more than their value."
+  },
+  {
+   "id": "BL-05",
+   "domain": "billing",
+   "ar": "تحصيل الشهر لكل شهر (تجميع بتاريخ الدفعة).",
+   "en": "Collection per month, grouped by payment date.",
+   "sql": "SELECT DATE_FORMAT(PaymentDate, '%Y-%m') AS Month, COUNT(*) AS Payments, SUM(Amount) AS Collected\nFROM Payments\nWHERE Status = 'Cleared'\nGROUP BY Month\nORDER BY Month DESC;",
+   "returns": "لكل شهر: عدد الدفعات والمبلغ المحصّل.",
+   "returnsEn": "Per month: number of payments and the amount collected."
+  },
+  {
+   "id": "BL-06",
+   "domain": "billing",
+   "ar": "الفواتير التي لا دفعات لها إطلاقًا.",
+   "en": "Invoices with no payments at all.",
+   "sql": "SELECT i.InvoiceID, pt.Name AS PartyName, i.Amount, i.IssueDate\nFROM Invoices i\nJOIN Policies pl ON pl.PolicyID = i.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nLEFT JOIN Payments p ON p.InvoiceID = i.InvoiceID\nWHERE p.PaymentID IS NULL\nORDER BY i.IssueDate;",
+   "returns": "الفواتير بلا أي دفعة.",
+   "returnsEn": "Invoices with no payment at all."
+  },
+  {
+   "id": "BL-07",
+   "domain": "billing",
+   "ar": "أعلى عشرة أطراف بالمبلغ المستحق عليهم.",
+   "en": "Top ten parties by amount owed.",
+   "sql": "SELECT PartyName, SUM(Balance) AS Owed\nFROM vw_OutstandingInvoice\nGROUP BY PartyName\nORDER BY Owed DESC\nLIMIT 10;",
+   "returns": "أعلى عشرة أطراف بالمتبقي عليهم.",
+   "returnsEn": "The ten parties owing the most."
+  },
+  {
+   "id": "BL-08",
+   "domain": "billing",
+   "ar": "نسبة التحصيل الكلية (المحصّل ÷ المفوتر).",
+   "en": "Overall collection ratio (collected ÷ invoiced).",
+   "sql": "SELECT (SELECT SUM(Amount) FROM Invoices WHERE Status <> 'Void') AS Invoiced,\n       (SELECT SUM(Amount) FROM Payments WHERE Status = 'Cleared') AS Collected,\n       ROUND((SELECT SUM(Amount) FROM Payments WHERE Status = 'Cleared') * 100.0\n             / NULLIF((SELECT SUM(Amount) FROM Invoices WHERE Status <> 'Void'), 0), 1) AS CollectionPct;",
+   "returns": "صف واحد: المفوتر، المحصّل، ونسبة التحصيل %.",
+   "returnsEn": "One row: invoiced, collected and the collection rate %."
+  },
+  {
+   "id": "BL-09",
+   "domain": "billing",
+   "ar": "الدفعات المعلّقة أو الفاشلة التي تحتاج متابعة.",
+   "en": "Pending or failed payments that need follow-up.",
+   "sql": "SELECT p.PaymentID, p.PaymentDate, p.Amount, p.Method, p.Status, i.InvoiceID\nFROM Payments p\nJOIN Invoices i ON i.InvoiceID = p.InvoiceID\nWHERE p.Status IN ('Pending','Failed')\nORDER BY p.PaymentDate DESC;",
+   "returns": "الدفعات غير المحصّلة فعلًا.",
+   "returnsEn": "Payments that never actually settled."
+  },
+  {
+   "id": "BL-10",
+   "domain": "billing",
+   "ar": "الفواتير التي دُفعت بعد ٦٠ يومًا من إصدارها (سلوك سداد).",
+   "en": "Invoices paid later than 60 days after issue.",
+   "sql": "SELECT i.InvoiceID, pt.Name AS PartyName, i.IssueDate,\n       MIN(p.PaymentDate) AS FirstPayment, DATEDIFF(MIN(p.PaymentDate), i.IssueDate) AS DaysToPay\nFROM Invoices i\nJOIN Policies pl ON pl.PolicyID = i.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nJOIN Payments p ON p.InvoiceID = i.InvoiceID AND p.Status = 'Cleared'\nGROUP BY i.InvoiceID, pt.Name, i.IssueDate\nHAVING DaysToPay > 60\nORDER BY DaysToPay DESC;",
+   "returns": "الفواتير التي تأخر سدادها أكثر من شهرين.",
+   "returnsEn": "Invoices paid more than two months late."
+  },
+  {
+   "id": "DC-01",
+   "domain": "documents",
+   "ar": "كل مستند ومن يملكه (مطالبة أو وثيقة أو طلب).",
+   "en": "Every document and what it belongs to.",
+   "sql": "SELECT d.DocumentID, d.DocumentType, d.UploadDate,\n       CASE WHEN d.ClaimID IS NOT NULL THEN CONCAT('مطالبة ', d.ClaimID)\n            WHEN d.PolicyID IS NOT NULL THEN CONCAT('وثيقة ', d.PolicyID)\n            WHEN d.RequestID IS NOT NULL THEN CONCAT('طلب ', d.RequestID)\n            ELSE 'غير مرتبط' END AS Subject,\n       d.FilePath\nFROM Documents d\nORDER BY d.UploadDate DESC;",
+   "returns": "كل مستند ونوعه والموضوع المرتبط به.",
+   "returnsEn": "Every document, its type and the record it belongs to."
+  },
+  {
+   "id": "DC-02",
+   "domain": "documents",
+   "ar": "المستندات التي ليس لها مهمة قراءة (OCR) إطلاقًا.",
+   "en": "Documents with no OCR job at all.",
+   "sql": "SELECT d.DocumentID, d.DocumentType, d.UploadDate\nFROM Documents d\nLEFT JOIN OCRJobs j ON j.DocumentID = d.DocumentID\nWHERE j.JobID IS NULL\nORDER BY d.UploadDate DESC;",
+   "returns": "المستندات التي لم تُقرأ آليًا.",
+   "returnsEn": "Documents that were never read automatically."
+  },
+  {
+   "id": "DC-03",
+   "domain": "documents",
+   "ar": "حالة مهام القراءة: ناجحة/فاشلة/عالقة، مع عددها.",
+   "en": "OCR job outcome: succeeded, failed, stuck, with counts.",
+   "sql": "SELECT Status, COUNT(*) AS Jobs\nFROM OCRJobs\nGROUP BY Status\nORDER BY Jobs DESC;",
+   "returns": "عدد مهام القراءة في كل حالة.",
+   "returnsEn": "How many reading jobs sit in each status."
+  },
+  {
+   "id": "DC-04",
+   "domain": "documents",
+   "ar": "المهام التي بقيت Queued أو Running أكثر من ساعة.",
+   "en": "OCR jobs stuck in Queued or Running for over an hour.",
+   "sql": "SELECT j.JobID, j.Status, j.CreatedAt, d.DocumentID, d.DocumentType,\n       TIMESTAMPDIFF(MINUTE, j.CreatedAt, NOW()) AS MinutesWaiting\nFROM OCRJobs j\nJOIN Documents d ON d.DocumentID = j.DocumentID\nWHERE j.Status IN ('Queued','Running')\n  AND j.CreatedAt < DATE_SUB(NOW(), INTERVAL 1 HOUR)\nORDER BY MinutesWaiting DESC;",
+   "returns": "المهام العالقة ومدة انتظارها بالدقائق.",
+   "returnsEn": "Stuck jobs and how long they have been waiting, in minutes."
+  },
+  {
+   "id": "DC-05",
+   "domain": "documents",
+   "ar": "متوسط ثقة القراءة لكل موديل، وأقل نتيجة.",
+   "en": "Average OCR confidence per model, and the worst result.",
+   "sql": "SELECT j.ModelID, COUNT(*) AS Results,\n       ROUND(AVG(r.Confidence), 2) AS AvgConfidence,\n       MIN(r.Confidence) AS MinConfidence\nFROM OCRResults r\nJOIN OCRJobs j ON j.JobID = r.JobID\nGROUP BY j.ModelID\nORDER BY AvgConfidence DESC;",
+   "returns": "لكل موديل قراءة: عدد النتائج، متوسط الثقة، وأقل ثقة.",
+   "returnsEn": "Per reading model: result count, average confidence and lowest confidence."
+  },
+  {
+   "id": "DC-06",
+   "domain": "documents",
+   "ar": "المستندات التي قُرئ نصها بثقة أقل من ٨٠٪ (تحتاج مراجعة بشرية).",
+   "en": "Documents whose extracted text scored under 80% confidence.",
+   "sql": "SELECT d.DocumentID, d.DocumentType, j.ModelID, r.Confidence, r.CreatedAt\nFROM OCRResults r\nJOIN OCRJobs j ON j.JobID = r.JobID\nJOIN Documents d ON d.DocumentID = j.DocumentID\nWHERE r.Confidence < 80\nORDER BY r.Confidence;",
+   "returns": "المستندات ذات الثقة المنخفضة.",
+   "returnsEn": "Documents read with low confidence."
+  },
+  {
+   "id": "DC-07",
+   "domain": "documents",
+   "ar": "عدد المستندات لكل نوع، ونسبة كل نوع.",
+   "en": "Document count per type, with share.",
+   "sql": "SELECT DocumentType, COUNT(*) AS Documents,\n       ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM Documents), 1) AS SharePct\nFROM Documents\nGROUP BY DocumentType\nORDER BY Documents DESC;",
+   "returns": "لكل نوع مستند: العدد ونسبته من الإجمالي.",
+   "returnsEn": "Per document type: the count and its share of the total."
+  },
+  {
+   "id": "DC-08",
+   "domain": "documents",
+   "ar": "المستندات المرفوعة هذا الشهر مع نصها المستخرج (أول ١٠٠ حرف).",
+   "en": "Documents uploaded this month with the first 100 characters of extracted text.",
+   "sql": "SELECT d.DocumentID, d.DocumentType, d.UploadDate, LEFT(r.ExtractedData, 100) AS Preview\nFROM Documents d\nJOIN OCRJobs j ON j.DocumentID = d.DocumentID\nJOIN OCRResults r ON r.JobID = j.JobID\nWHERE d.UploadDate >= DATE_FORMAT(CURRENT_DATE, '%Y-%m-01')\nORDER BY d.UploadDate DESC;",
+   "returns": "مستندات الشهر الحالي ومعاينة نصها.",
+   "returnsEn": "This month's documents with a preview of the extracted text."
+  },
+  {
+   "id": "DC-09",
+   "domain": "documents",
+   "ar": "الوثائق التي تحمل شروطًا مسجلة، وعددها.",
+   "en": "Policies carrying recorded conditions, with counts.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, COUNT(c.PolicyConditionID) AS Conditions\nFROM PolicyConditions c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nGROUP BY pl.PolicyID, pt.Name\nORDER BY Conditions DESC;",
+   "returns": "كل وثيقة عليها شروط وعددها.",
+   "returnsEn": "Policies carrying recorded conditions, and how many."
+  },
+  {
+   "id": "DC-10",
+   "domain": "documents",
+   "ar": "أكثر أكواد الشروط تكرارًا في المحفظة.",
+   "en": "The most frequent condition codes in the portfolio.",
+   "sql": "SELECT Code, COUNT(*) AS Uses, MIN(ConditionText) AS Example\nFROM PolicyConditions\nGROUP BY Code\nORDER BY Uses DESC;",
+   "returns": "كل كود شرط وعدد مرات استخدامه ومثال على نصه.",
+   "returnsEn": "Each condition code, how often it is used and an example of its wording."
+  },
+  {
+   "id": "OR-01",
+   "domain": "organisation",
+   "ar": "كل مستخدم مع قسمه وحالته وآخر دخول.",
+   "en": "Every user with department, status and last login.",
+   "sql": "SELECT u.UserID, u.FullName, u.Email, d.DepartmentName, u.Status, u.LastLogin\nFROM Users u\nLEFT JOIN Departments d ON d.DepartmentID = u.DepartmentID\nORDER BY u.FullName;",
+   "returns": "المستخدمون وأقسامهم وحالتهم.",
+   "returnsEn": "Users, their departments and their status."
+  },
+  {
+   "id": "OR-02",
+   "domain": "organisation",
+   "ar": "أدوار كل مستخدم (علاقة متعدد لمتعدد).",
+   "en": "Roles held by each user (many-to-many).",
+   "sql": "SELECT u.FullName, r.RoleName, ur.AssignedAt\nFROM UserRoles ur\nJOIN Users u ON u.UserID = ur.UserID\nJOIN Roles r ON r.RoleID = ur.RoleID\nORDER BY u.FullName, r.RoleName;",
+   "returns": "كل مستخدم وأدواره وتاريخ الإسناد.",
+   "returnsEn": "Every user, their roles and when each was assigned."
+  },
+  {
+   "id": "OR-03",
+   "domain": "organisation",
+   "ar": "صلاحيات كل دور.",
+   "en": "Permissions granted to each role.",
+   "sql": "SELECT r.RoleName, GROUP_CONCAT(p.PermissionName ORDER BY p.PermissionName SEPARATOR ' · ') AS Permissions\nFROM RolePermissions rp\nJOIN Roles r ON r.RoleID = rp.RoleID\nJOIN Permissions p ON p.PermissionID = rp.PermissionID\nGROUP BY r.RoleName;",
+   "returns": "كل دور وقائمة صلاحياته في عمود واحد.",
+   "returnsEn": "Each role and its permissions in one column."
+  },
+  {
+   "id": "OR-04",
+   "domain": "organisation",
+   "ar": "المستخدمون الذين لا دور لهم (خطر صلاحيات).",
+   "en": "Users with no role assigned (access risk).",
+   "sql": "SELECT u.UserID, u.FullName, u.Email\nFROM Users u\nLEFT JOIN UserRoles ur ON ur.UserID = u.UserID\nWHERE ur.RoleID IS NULL;",
+   "returns": "المستخدمون بلا أي دور.",
+   "returnsEn": "Users with no role at all."
+  },
+  {
+   "id": "OR-05",
+   "domain": "organisation",
+   "ar": "عدد المستخدمين في كل فريق ودورهم فيه.",
+   "en": "Members per team and their role in the team.",
+   "sql": "SELECT t.TeamName, ut.RoleInTeam, COUNT(*) AS Members\nFROM UserTeams ut\nJOIN Teams t ON t.TeamID = ut.TeamID\nGROUP BY t.TeamName, ut.RoleInTeam\nORDER BY t.TeamName;",
+   "returns": "لكل فريق: عدد الأعضاء موزعين على أدوار الفريق.",
+   "returnsEn": "Per team: members split across the team's roles."
+  },
+  {
+   "id": "OR-06",
+   "domain": "organisation",
+   "ar": "الأقسام وعدد أعضائها من المستخدمين.",
+   "en": "Departments and their user counts.",
+   "sql": "SELECT d.DepartmentID, d.DepartmentName, COUNT(u.UserID) AS Users\nFROM Departments d\nLEFT JOIN Users u ON u.DepartmentID = d.DepartmentID\nGROUP BY d.DepartmentID, d.DepartmentName\nORDER BY Users DESC;",
+   "returns": "كل قسم وعدد مستخدميه.",
+   "returnsEn": "Each department and how many users it has."
+  },
+  {
+   "id": "OR-07",
+   "domain": "organisation",
+   "ar": "الإعدادات العامة مقابل إعدادات مستخدم معين.",
+   "en": "Global settings versus a specific user settings.",
+   "sql": "SELECT SettingName, SettingValue, Category, Scope, UserID\nFROM Settings\nWHERE Scope = 'Global' OR UserID = (SELECT MIN(UserID) FROM Users)\nORDER BY Scope, SettingName;",
+   "returns": "الإعدادات العامة وإعدادات أول مستخدم للمقارنة.",
+   "returnsEn": "Global settings beside the first user's own settings, for comparison."
+  },
+  {
+   "id": "OR-08",
+   "domain": "organisation",
+   "ar": "المستخدمون الذين لم يدخلوا منذ ٩٠ يومًا.",
+   "en": "Users who have not logged in for 90 days.",
+   "sql": "SELECT UserID, FullName, Email, LastLogin\nFROM Users\nWHERE LastLogin IS NULL OR LastLogin < DATE_SUB(CURRENT_DATE, INTERVAL 90 DAY)\nORDER BY LastLogin;",
+   "returns": "الحسابات الخاملة.",
+   "returnsEn": "Accounts that have gone quiet."
+  },
+  {
+   "id": "WF-01",
+   "domain": "workflow",
+   "ar": "المهام المفتوحة مع أول مسؤول عنها وتاريخ الاستحقاق.",
+   "en": "Open tasks with their first assignee and due date.",
+   "sql": "SELECT t.TaskID, t.Title, t.Priority, t.Status, u.FullName AS Assignee, a.DueDate\nFROM Tasks t\nLEFT JOIN Assignments a ON a.TaskID = t.TaskID\nLEFT JOIN Users u ON u.UserID = a.UserID\nWHERE t.Status <> 'Done'\nORDER BY FIELD(t.Priority,'Urgent','High','Normal','Low'), a.DueDate;",
+   "returns": "المهام غير المنجزة مرتبة بالأولوية ثم الاستحقاق.",
+   "returnsEn": "Open tasks ordered by priority, then by due date."
+  },
+  {
+   "id": "WF-02",
+   "domain": "workflow",
+   "ar": "المهام المتأخرة عن تاريخ استحقاقها.",
+   "en": "Assignments past their due date.",
+   "sql": "SELECT a.AssignmentID, t.Title, u.FullName, a.DueDate,\n       DATEDIFF(CURRENT_DATE, a.DueDate) AS DaysLate\nFROM Assignments a\nJOIN Tasks t ON t.TaskID = a.TaskID\nJOIN Users u ON u.UserID = a.UserID\nWHERE a.DueDate < CURRENT_DATE AND a.Status <> 'Done'\nORDER BY DaysLate DESC;",
+   "returns": "التكليفات المتأخرة وعدد أيام التأخر.",
+   "returnsEn": "Late assignments and how many days late."
+  },
+  {
+   "id": "WF-03",
+   "domain": "workflow",
+   "ar": "عدد المهام لكل مستخدم (حِمل العمل).",
+   "en": "Task count per user (workload).",
+   "sql": "SELECT u.FullName, COUNT(a.AssignmentID) AS Assigned,\n       SUM(CASE WHEN a.Status = 'Done' THEN 1 ELSE 0 END) AS Done,\n       SUM(CASE WHEN a.Status <> 'Done' THEN 1 ELSE 0 END) AS Open\nFROM Users u\nLEFT JOIN Assignments a ON a.UserID = u.UserID\nGROUP BY u.UserID, u.FullName\nORDER BY Open DESC;",
+   "returns": "لكل مستخدم: عدد التكليفات، المنجز، والمفتوح.",
+   "returnsEn": "Per user: assignments, done and open."
+  },
+  {
+   "id": "WF-04",
+   "domain": "workflow",
+   "ar": "المهام التي لا تكليفات لها (مهمة بلا مسؤول).",
+   "en": "Tasks with no assignments (unowned work).",
+   "sql": "SELECT t.TaskID, t.Title, t.Status\nFROM Tasks t\nLEFT JOIN Assignments a ON a.TaskID = t.TaskID\nWHERE a.AssignmentID IS NULL;",
+   "returns": "المهام التي لم تُكلَّف لأحد.",
+   "returnsEn": "Tasks nobody was assigned."
+  },
+  {
+   "id": "WF-05",
+   "domain": "workflow",
+   "ar": "عدد المهام لكل أولوية وحالة.",
+   "en": "Task count per priority and status.",
+   "sql": "SELECT Priority, Status, COUNT(*) AS Tasks\nFROM Tasks\nGROUP BY Priority, Status\nORDER BY FIELD(Priority,'Urgent','High','Normal','Low'), Status;",
+   "returns": "مصفوفة الأولوية × الحالة.",
+   "returnsEn": "Priority by status matrix."
+  },
+  {
+   "id": "WF-06",
+   "domain": "workflow",
+   "ar": "المهام التي نُفّذت خلال الأسبوع الماضي (من سجل التدقيق).",
+   "en": "Tasks completed in the last week (from the audit log).",
+   "sql": "SELECT l.LogID, l.Action, l.Timestamp, u.FullName\nFROM AuditLogs l\nLEFT JOIN Users u ON u.UserID = l.UserID\nWHERE l.Action LIKE '%Task%' AND l.Timestamp >= DATE_SUB(NOW(), INTERVAL 7 DAY)\nORDER BY l.Timestamp DESC;",
+   "returns": "أحداث المهام في آخر أسبوع.",
+   "returnsEn": "Task events from the last week."
+  },
+  {
+   "id": "AU-01",
+   "domain": "audit",
+   "ar": "آخر ٥٠ حدثًا في النظام مع المستخدم.",
+   "en": "The last 50 system events with the user.",
+   "sql": "SELECT l.LogID, l.Timestamp, u.FullName, l.Action, LEFT(l.Details, 120) AS Details\nFROM AuditLogs l\nLEFT JOIN Users u ON u.UserID = l.UserID\nORDER BY l.Timestamp DESC\nLIMIT 50;",
+   "returns": "أحدث الأحداث وتفاصيلها.",
+   "returnsEn": "The most recent events, with their details."
+  },
+  {
+   "id": "AU-02",
+   "domain": "audit",
+   "ar": "عدد الأحداث لكل مستخدم.",
+   "en": "Event count per user.",
+   "sql": "SELECT COALESCE(u.FullName, '(نظام)') AS UserName, COUNT(*) AS Events\nFROM AuditLogs l\nLEFT JOIN Users u ON u.UserID = l.UserID\nGROUP BY COALESCE(u.FullName, '(نظام)')\nORDER BY Events DESC;",
+   "returns": "من يفعل ماذا في النظام.",
+   "returnsEn": "Who does what in the system."
+  },
+  {
+   "id": "AU-03",
+   "domain": "audit",
+   "ar": "الأحداث حسب اليوم خلال آخر ٣٠ يومًا.",
+   "en": "Events per day over the last 30 days.",
+   "sql": "SELECT DATE(Timestamp) AS Day, COUNT(*) AS Events\nFROM AuditLogs\nWHERE Timestamp >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)\nGROUP BY DATE(Timestamp)\nORDER BY Day DESC;",
+   "returns": "عدد الأحداث اليومية.",
+   "returnsEn": "Event count per day."
+  },
+  {
+   "id": "AU-04",
+   "domain": "audit",
+   "ar": "الأحداث التي لم يُسجَّل لها مستخدم (عمليات النظام).",
+   "en": "Events with no user recorded (system operations).",
+   "sql": "SELECT LogID, Action, Timestamp\nFROM AuditLogs\nWHERE UserID IS NULL\nORDER BY Timestamp DESC;",
+   "returns": "العمليات التي لم تُنسب لمستخدم.",
+   "returnsEn": "Actions not attributed to any user."
+  },
+  {
+   "id": "AU-05",
+   "domain": "audit",
+   "ar": "التقارير المولّدة ومن طلبها ومتى.",
+   "en": "Generated reports, who ran them and when.",
+   "sql": "SELECT r.ReportID, r.ReportName, u.FullName, r.GeneratedAt, r.Parameters\nFROM Reports r\nLEFT JOIN Users u ON u.UserID = r.UserID\nORDER BY r.GeneratedAt DESC;",
+   "returns": "سجل توليد التقارير.",
+   "returnsEn": "The report generation log."
+  },
+  {
+   "id": "SD-01",
+   "domain": "service",
+   "ar": "تذاكر الدعم المفتوحة مع الطرف وعمرها.",
+   "en": "Open support tickets with party and age.",
+   "sql": "SELECT t.TicketID, t.Subject, t.Status, p.Name AS PartyName,\n       DATEDIFF(CURRENT_DATE, t.CreatedAt) AS DaysOpen\nFROM SupportTickets t\nJOIN Parties p ON p.PartyID = t.PartyID\nWHERE t.Status <> 'Closed'\nORDER BY DaysOpen DESC;",
+   "returns": "التذاكر غير المغلقة.",
+   "returnsEn": "Tickets that are not closed."
+  },
+  {
+   "id": "SD-02",
+   "domain": "service",
+   "ar": "عدد الرسائل لكل تذكرة وقناتها.",
+   "en": "Message count per ticket and channel.",
+   "sql": "SELECT c.TicketID, c.Type, COUNT(*) AS Messages\nFROM Communication c\nWHERE c.TicketID IS NOT NULL\nGROUP BY c.TicketID, c.Type\nORDER BY Messages DESC;",
+   "returns": "حجم المحادثة في كل تذكرة.",
+   "returnsEn": "How big the conversation is on each ticket."
+  },
+  {
+   "id": "SD-03",
+   "domain": "service",
+   "ar": "الرسائل التي لم تُقرأ بعد لكل طرف.",
+   "en": "Unread messages per party.",
+   "sql": "SELECT p.PartyID, p.Name, COUNT(*) AS Unread\nFROM Communication c\nJOIN Parties p ON p.PartyID = c.PartyID\nWHERE c.Status IN ('Sent','Queued')\nGROUP BY p.PartyID, p.Name\nORDER BY Unread DESC;",
+   "returns": "الرسائل غير المقروءة لكل طرف.",
+   "returnsEn": "Unread messages per party."
+  },
+  {
+   "id": "SD-04",
+   "domain": "service",
+   "ar": "الأطراف التي لها تذاكر مفتوحة وأكثر من وثيقة.",
+   "en": "Parties with open tickets and more than one policy.",
+   "sql": "SELECT p.PartyID, p.Name, COUNT(DISTINCT t.TicketID) AS Tickets, COUNT(DISTINCT pl.PolicyID) AS Policies\nFROM Parties p\nJOIN SupportTickets t ON t.PartyID = p.PartyID AND t.Status <> 'Closed'\nJOIN Policies pl ON pl.PartyID = p.PartyID\nGROUP BY p.PartyID, p.Name\nHAVING COUNT(DISTINCT pl.PolicyID) > 1\nORDER BY Tickets DESC;",
+   "returns": "الأطراف التي عليها تذاكر مفتوحة ولها أكثر من وثيقة.",
+   "returnsEn": "Parties with open tickets and more than one policy."
+  },
+  {
+   "id": "XR-01",
+   "domain": "cross",
+   "ar": "ملخص المحفظة: الأطراف، الوثائق، المطالبات، المفوتر، المحصّل.",
+   "en": "Portfolio summary: parties, policies, claims, invoiced, collected.",
+   "sql": "SELECT (SELECT COUNT(*) FROM Parties) AS Parties,\n       (SELECT COUNT(*) FROM Policies WHERE Status = 'Active') AS ActivePolicies,\n       (SELECT COUNT(*) FROM Claims WHERE Status IN ('Submitted','UnderReview')) AS OpenClaims,\n       (SELECT SUM(Amount) FROM Invoices WHERE Status <> 'Void') AS Invoiced,\n       (SELECT SUM(Amount) FROM Payments WHERE Status = 'Cleared') AS Collected;",
+   "returns": "صف واحد بأرقام اللوحة الرئيسية.",
+   "returnsEn": "One row with the dashboard's numbers."
+  },
+  {
+   "id": "XR-02",
+   "domain": "cross",
+   "ar": "ترتيب الأطراف حسب الربح: الأقساط ناقص المطالبات (نافذة).",
+   "en": "Parties ranked by margin: premium minus claims (window function).",
+   "sql": "SELECT p.PartyID, p.Name,\n       COALESCE(prem.Total, 0) AS Premium,\n       COALESCE(clm.Total, 0) AS Claims,\n       COALESCE(prem.Total, 0) - COALESCE(clm.Total, 0) AS Margin,\n       RANK() OVER (ORDER BY COALESCE(prem.Total,0) - COALESCE(clm.Total,0) DESC) AS MarginRank\nFROM Parties p\nLEFT JOIN (SELECT pl.PartyID, SUM(d.TotalPremium) AS Total\n             FROM PolicyDetails d JOIN Policies pl ON pl.PolicyID = d.PolicyID\n            GROUP BY pl.PartyID) prem ON prem.PartyID = p.PartyID\nLEFT JOIN (SELECT pl.PartyID, SUM(c.Amount) AS Total\n             FROM Claims c JOIN Policies pl ON pl.PolicyID = c.PolicyID\n            GROUP BY pl.PartyID) clm ON clm.PartyID = p.PartyID\nORDER BY Margin DESC;",
+   "returns": "كل طرف مع أقساطه ومطالباته وهامشه وترتيبه.",
+   "returnsEn": "Every party with its premium, claims, margin and rank."
+  },
+  {
+   "id": "XR-03",
+   "domain": "cross",
+   "ar": "أول وثيقة لكل طرف (ROW_NUMBER).",
+   "en": "The first policy of every party (ROW_NUMBER).",
+   "sql": "SELECT PartyID, PolicyID, IssueDate FROM (\n  SELECT pl.PartyID, pl.PolicyID, pl.IssueDate,\n         ROW_NUMBER() OVER (PARTITION BY pl.PartyID ORDER BY pl.IssueDate) AS rn\n  FROM Policies pl\n) ranked\nWHERE rn = 1\nORDER BY IssueDate;",
+   "returns": "أقدم وثيقة لكل طرف، أي متى أصبح عميلًا.",
+   "returnsEn": "Each party's first policy, i.e. when they became a customer."
+  },
+  {
+   "id": "XR-04",
+   "domain": "cross",
+   "ar": "الوثائق التي عليها رصيد ومطالبات مفتوحة في الوقت نفسه.",
+   "en": "Policies that both owe money and have open claims.",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, o.Balance, COUNT(c.ClaimID) AS OpenClaims\nFROM Policies pl\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nJOIN vw_OutstandingInvoice o ON o.InvoiceID IN (SELECT InvoiceID FROM Invoices WHERE PolicyID = pl.PolicyID)\nJOIN Claims c ON c.PolicyID = pl.PolicyID AND c.Status IN ('Submitted','UnderReview')\nGROUP BY pl.PolicyID, pt.Name, o.Balance\nORDER BY o.Balance DESC;",
+   "returns": "الوثائق ذات المخاطرة المزدوجة: دين + مطالبة مفتوحة.",
+   "returnsEn": "Double-risk policies: money still owed plus an open claim."
+  },
+  {
+   "id": "XR-05",
+   "domain": "cross",
+   "ar": "اتحاد مجموعتين: الأطراف التي لها مطالبات أو تذاكر (UNION).",
+   "en": "Parties with claims or with tickets (UNION).",
+   "sql": "SELECT DISTINCT pt.Name AS Party, 'مطالبة' AS Reason FROM Claims c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID JOIN Parties pt ON pt.PartyID = pl.PartyID\nUNION\nSELECT DISTINCT pt.Name, 'تذكرة' FROM SupportTickets t\nJOIN Parties pt ON pt.PartyID = t.PartyID\nORDER BY Party;",
+   "returns": "قائمة موحّدة بالأطراف التي لها مطالبات أو تذاكر.",
+   "returnsEn": "One combined list of parties with claims or tickets."
+  },
+  {
+   "id": "XR-06",
+   "domain": "cross",
+   "ar": "الأطراف التي لها مطالبات ولا تذاكر (EXCEPT / NOT IN).",
+   "en": "Parties with claims but no tickets (set difference).",
+   "sql": "SELECT pt.Name FROM Claims c\nJOIN Policies pl ON pl.PolicyID = c.PolicyID\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nWHERE pt.PartyID NOT IN (SELECT PartyID FROM SupportTickets)\nGROUP BY pt.Name\nORDER BY pt.Name;",
+   "returns": "الأطراف التي لها مطالبات ولم تفتح تذكرة قط.",
+   "returnsEn": "Parties with claims that never opened a ticket."
+  },
+  {
+   "id": "XR-07",
+   "domain": "cross",
+   "ar": "حركة الشهر: طلبات ووثائق ومطالبات ومدفوعات في الشهر الحالي.",
+   "en": "This month in motion: requests, policies, claims, payments.",
+   "sql": "SELECT\n (SELECT COUNT(*) FROM InsuranceRequests WHERE RequestDate >= DATE_FORMAT(CURRENT_DATE,'%Y-%m-01')) AS Requests,\n (SELECT COUNT(*) FROM Policies WHERE IssueDate >= DATE_FORMAT(CURRENT_DATE,'%Y-%m-01')) AS Policies,\n (SELECT COUNT(*) FROM Claims WHERE ClaimDate >= DATE_FORMAT(CURRENT_DATE,'%Y-%m-01')) AS Claims,\n (SELECT COALESCE(SUM(Amount),0) FROM Payments WHERE Status='Cleared' AND PaymentDate >= DATE_FORMAT(CURRENT_DATE,'%Y-%m-01')) AS Collected;",
+   "returns": "أرقام الشهر الحالي في صف واحد.",
+   "returnsEn": "This month's numbers in a single row."
+  },
+  {
+   "id": "XR-08",
+   "domain": "cross",
+   "ar": "الوثائق التي انتهت وما زال عليها رصيد (تسريب إيراد).",
+   "en": "Expired policies that still owe money (revenue leakage).",
+   "sql": "SELECT pl.PolicyID, pt.Name AS PartyName, pl.ExpiryDate, SUM(o.Balance) AS Owed\nFROM Policies pl\nJOIN Parties pt ON pt.PartyID = pl.PartyID\nJOIN Invoices i ON i.PolicyID = pl.PolicyID\nJOIN vw_OutstandingInvoice o ON o.InvoiceID = i.InvoiceID\nWHERE pl.ExpiryDate < CURRENT_DATE\nGROUP BY pl.PolicyID, pt.Name, pl.ExpiryDate\nORDER BY Owed DESC;",
+   "returns": "الوثائق المنتهية التي عليها متبقي.",
+   "returnsEn": "Expired policies that still carry a balance."
+  }
+ ]
+}

@@ -1,0 +1,1048 @@
+/* ===========================================================================
+   InsureCore — design system
+   ---------------------------------------------------------------------------
+   One place for the colours, the type and the building blocks every screen
+   uses: the dark masthead, the sidebar, the page head, cards, KPI tiles,
+   tables, status pills, tabs, the stepper and the charts.
+
+   Every screen reads these variables, so the dark theme is one block further
+   down and nothing else in the file needs to know about it.
+   =========================================================================== */
+
+:root {
+  /* Brand: the deep petrol of the masthead, the teal of the buttons. */
+  --navy-900: #061c26;
+  --navy-800: #082a38;
+  --navy-700: #0c3746;
+  --navy-600: #11475a;
+  --teal-700: #0b6a62;
+  --teal-600: #0f8078;
+  --teal-500: #149c8f;
+  --teal-300: #7fcabf;
+  --teal-100: #e4f3ef;
+  --cream: #f3ebde;
+  --cream-2: #efe5d6;
+
+  /* Surfaces and text. */
+  --bg: #f6f2ea;
+  --surface: #ffffff;
+  --soft: #faf7f1;
+  --line: #e8e1d5;
+  --line2: #d8d0c2;
+  --ink: #10202a;
+  --ink2: #4c5b63;
+  --ink3: #85929c;
+
+  /* Status. */
+  --ok: #0f7a58;
+  --ok-bg: #e5f5ee;
+  --warn: #a2660f;
+  --warn-bg: #fdf3de;
+  --bad: #b03a31;
+  --bad-bg: #fbeceb;
+  --info: #1d5f8a;
+  --info-bg: #e8f1f8;
+
+  /* Shape. */
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(9, 29, 39, .05);
+  --shadow: 0 6px 22px rgba(9, 29, 39, .07);
+  --shadow-lg: 0 18px 50px rgba(9, 29, 39, .16);
+
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Segoe UI", "Tahoma", "Noto Sans Arabic", system-ui, sans-serif;
+}
+
+/* Dark theme: the same layout with the surfaces and the ink swapped. */
+[data-theme="dark"] {
+  --bg: #0a1419;
+  --surface: #101d24;
+  --soft: #152630;
+  --line: #20333c;
+  --line2: #2b414b;
+  --ink: #e9f0f2;
+  --ink2: #a7bac1;
+  --ink3: #78909a;
+  --teal-600: #16a396;
+  --teal-500: #1cb4a4;
+  --teal-100: #0f2f2c;
+  --teal-300: #4f9d92;
+  --ok: #3fc79b;
+  --ok-bg: #10312a;
+  --warn: #e0ad55;
+  --warn-bg: #33261450;
+  --bad: #f08b81;
+  --bad-bg: #3a1f1e;
+  --info: #79b7e0;
+  --info-bg: #122a3a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 8px 26px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, .55);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Arabic typography: Cairo is bundled with the project, so the interface looks
+   the same on a laptop with no internet. Numbers, codes and SQL keep the mono
+   stack so a column of amounts stays aligned. */
+html[lang="ar"] body { font-family: 'Cairo', var(--sans); font-size: 14px; line-height: 1.7; }
+html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea,
+html[lang="ar"] button { font-family: 'Cairo', var(--sans); }
+body.en { font-family: "Segoe UI", system-ui, sans-serif; }
+
+/* ===========================================================================
+   1. The shell: masthead on top, sidebar beside the page
+   =========================================================================== */
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 0 22px;
+  background: linear-gradient(90deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%);
+  color: #fff;
+  overflow: hidden;
+  z-index: 5;
+}
+html[dir="rtl"] .top { background: linear-gradient(270deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%); }
+
+/* The cream wave on the far side, exactly as it sits in the reference. */
+.top-wave {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 30%;
+  min-width: 260px;
+  pointer-events: none;
+  background: var(--cream);
+  clip-path: ellipse(118% 165% at 0% 50%);
+}
+html[dir="rtl"] .top-wave { clip-path: ellipse(118% 165% at 100% 50%); }
+.top-wave::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 42%;
+  background: rgba(20, 156, 143, .22);
+  clip-path: ellipse(100% 150% at 0% 50%);
+}
+html[dir="rtl"] .top-wave::after { inset-inline-start: auto; inset-inline-end: 0; clip-path: ellipse(100% 150% at 100% 50%); }
+
+.top-brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: #fff; z-index: 1; }
+.top-brand b { font-size: 21px; font-weight: 700; letter-spacing: .2px; }
+.logo-mark {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .3));
+}
+.logo-mark svg { width: 38px; height: 38px; }
+
+.top-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .28); z-index: 1; }
+.top-sub { font-size: 13px; color: rgba(255, 255, 255, .82); z-index: 1; white-space: nowrap; }
+.top-tagline {
+  position: relative; z-index: 2; margin-inline-start: auto;
+  font-size: 14px; font-weight: 700; color: var(--navy-800);
+  padding-inline: 26px 30px; white-space: nowrap;
+}
+
+.shell { flex: 1; display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 0; }
+
+.side {
+  background: linear-gradient(180deg, var(--navy-800) 0%, var(--navy-900) 100%);
+  color: #eaf2f4;
+  padding: 16px 12px 14px;
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: calc(100vh - 66px);
+  align-self: stretch;
+}
+.nav { display: grid; gap: 3px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .16) transparent; }
+.nav a {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 11px; border-radius: 10px;
+  color: rgba(234, 242, 244, .74); text-decoration: none; font-size: 13px;
+  border: 1px solid transparent;
+  transition: background .15s ease, color .15s ease;
+}
+.nav a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.nav a.on {
+  background: linear-gradient(90deg, var(--teal-600), var(--teal-700));
+  color: #fff; font-weight: 600;
+  box-shadow: 0 6px 16px rgba(15, 128, 120, .35);
+}
+html[dir="rtl"] .nav a.on { background: linear-gradient(270deg, var(--teal-600), var(--teal-700)); }
+.nav a i.ico {
+  width: 26px; height: 26px; border-radius: 8px;
+  display: grid; place-items: center; flex: 0 0 auto;
+  background: rgba(255, 255, 255, .07); color: var(--teal-300);
+}
+.nav a.on i.ico { background: rgba(255, 255, 255, .18); color: #fff; }
+.side-foot {
+  margin-top: auto; display: grid; gap: 5px;
+  font-size: 10.5px; color: rgba(234, 242, 244, .5);
+  padding: 10px 11px; border-top: 1px solid rgba(255, 255, 255, .09);
+}
+.conn { display: flex; align-items: center; gap: 6px; }
+.conn::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); }
+.conn.ok { color: var(--teal-300); }
+.conn.ok::before { background: #4fd0b4; box-shadow: 0 0 0 3px rgba(79, 208, 180, .18); }
+.conn.bad { color: #f0a29a; }
+.conn.bad::before { background: #f0a29a; }
+.mono { font-family: var(--mono); }
+
+.main { padding: 20px 26px 44px; min-width: 0; }
+
+/* The page head: the title on the start side, the day and the actions on the
+   other. It is the band under the masthead every screen shares. */
+.page-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; margin-bottom: 18px; flex-wrap: wrap;
+}
+.page-head h1 { font-size: 24px; font-weight: 700; margin: 0 0 3px; letter-spacing: -.2px; }
+.page-head p { margin: 0; color: var(--ink2); font-size: 13px; }
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.page-actions .icon-btn { background: var(--surface); border-color: var(--line); }
+.page-actions .pill { background: var(--surface); }
+.page-actions .avatar {
+  width: 36px; height: 36px; min-width: 36px; border-radius: 999px;
+  background: var(--teal-100); color: var(--teal-700);
+  display: grid; place-items: center; font-size: 11.5px; font-weight: 700;
+  border: 1px solid var(--line); padding: 0 8px;
+}
+
+/* ===========================================================================
+   2. Cards, KPI tiles, grids
+   =========================================================================== */
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 18px 18px 16px;
+  box-shadow: var(--shadow-sm);
+}
+.card > h3, .card-head h3 {
+  margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--ink);
+  display: flex; align-items: center; gap: 8px;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.card-head h3 { margin: 0; }
+.card > h3 a.btn, .card h3 .btn { margin-inline-start: auto; }
+
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.cards > *, .grid2 > *, .grid3 > * { min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+/* A KPI tile: icon chip, the number, the label under it. */
+.kpi { position: relative; display: grid; gap: 2px; padding: 16px 18px; }
+.kpi h3 {
+  margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink2);
+  display: flex; align-items: center; gap: 8px; order: 2;
+}
+.kpi b {
+  font-size: clamp(19px, 1.7vw, 27px); font-weight: 700; line-height: 1.3; order: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.4px;
+}
+.kpi span { order: 3; font-size: 11.5px; color: var(--ink3); }
+.kpi .kpi-ico {
+  position: absolute; inset-inline-end: 16px; top: 16px;
+  width: 38px; height: 38px; border-radius: 11px;
+  display: grid; place-items: center;
+  background: var(--teal-100); color: var(--teal-600);
+}
+.kpi .kpi-ico svg { width: 19px; height: 19px; }
+.kpi.tone-warn .kpi-ico { background: var(--warn-bg); color: var(--warn); }
+.kpi.tone-bad .kpi-ico { background: var(--bad-bg); color: var(--bad); }
+.kpi.tone-info .kpi-ico { background: var(--info-bg); color: var(--info); }
+.kpi.tone-navy .kpi-ico { background: #e9eef2; color: var(--navy-700); }
+[data-theme="dark"] .kpi.tone-navy .kpi-ico { background: #1b2c36; color: var(--teal-300); }
+
+/* The greeting band at the top of the dashboard, as in the reference: a dark
+   teal gradient with the shield watermark and the day. */
+.hero {
+  position: relative; overflow: hidden;
+  border-radius: var(--r-lg);
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  color: #fff;
+  background: linear-gradient(115deg, var(--navy-700) 0%, var(--teal-700) 60%, var(--teal-600) 100%);
+  box-shadow: 0 14px 34px rgba(11, 106, 98, .22);
+}
+.hero h2 { margin: 0 0 4px; font-size: 21px; font-weight: 700; }
+.hero p { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .84); }
+.hero { padding-inline-end: 118px; }
+.hero .hero-art {
+  position: absolute; inset-inline-end: 26px; top: 50%; transform: translateY(-50%);
+  opacity: .92;
+}
+.hero .hero-art svg { width: 68px; height: 68px; }
+.hero .hero-meta { position: absolute; inset-inline-end: 22px; top: 22px; font-size: 12px; color: rgba(255, 255, 255, .8); }
+.hero .hero-stats { display: flex; gap: 26px; margin-top: 14px; flex-wrap: wrap; }
+.hero .hero-stats div { display: grid; }
+.hero .hero-stats b { font-size: 17px; font-weight: 700; }
+.hero .hero-stats span { font-size: 11.5px; color: rgba(255, 255, 255, .75); }
+
+/* ===========================================================================
+   3. Tables
+   =========================================================================== */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead th {
+  text-align: start; font-size: 11.5px; font-weight: 600; color: var(--ink3);
+  padding: 11px 12px; background: var(--soft);
+  border-bottom: 1px solid var(--line); line-height: 1.45;
+}
+tbody td { padding: 11px 12px; border-bottom: 1px solid var(--line); color: var(--ink2); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--soft); }
+td.mono, td b { font-family: var(--mono); font-size: 11.5px; color: var(--ink); }
+td.num { text-align: end; font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+html[lang="ar"] td { font-size: 12.5px; }
+html[lang="ar"] td.mono, html[lang="ar"] td b { font-family: var(--mono); }
+
+/* A row's first cell reads as the record: a link that opens it. */
+td a.link { font-weight: 600; }
+
+/* ===========================================================================
+   4. Status pills, tags, small labels
+   =========================================================================== */
+.tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 600; line-height: 1;
+  padding: 6px 10px; border-radius: 999px;
+  background: var(--soft); color: var(--ink2); border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .65; }
+.tag.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.tag.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.tag.info { background: var(--info-bg); color: var(--info); border-color: transparent; }
+.tag.exc { background: var(--warn-bg); color: var(--warn); border-color: rgba(162, 102, 15, .25); }
+.tag.plain::before { display: none; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 600; color: var(--ink2);
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 11px;
+}
+.muted { color: var(--ink3); }
+.small { font-size: 12px; }
+.link { color: var(--teal-600); text-decoration: none; border-bottom: 1px dashed rgba(15, 128, 120, .45); }
+.link:hover { border-bottom-style: solid; }
+
+/* ===========================================================================
+   5. Buttons and form controls
+   =========================================================================== */
+.btn {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--line2); background: var(--surface); color: var(--ink);
+  border-radius: 10px; padding: 9px 15px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; min-height: 38px; white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.btn:hover { border-color: var(--teal-500); color: var(--teal-700); }
+.btn.primary {
+  background: linear-gradient(180deg, var(--teal-600), var(--teal-700));
+  border-color: var(--teal-700); color: #fff;
+  box-shadow: 0 6px 16px rgba(15, 128, 120, .28);
+}
+.btn.primary:hover { filter: brightness(1.06); color: #fff; }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 6px 11px; min-height: 30px; font-size: 11.5px; border-radius: 9px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+a.btn { text-decoration: none; }
+
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
+  margin-bottom: 14px;
+}
+.toolbar input, .toolbar select,
+input[type="text"], input[type="email"], input[type="password"], input[type="search"],
+input[type="number"], input[type="date"], input[type="tel"], input[type="url"], select, textarea {
+  border: 1px solid var(--line2); border-radius: 10px;
+  padding: 9px 12px; font: inherit; font-size: 13px;
+  background: var(--surface); color: var(--ink); min-height: 38px;
+}
+.toolbar input { min-width: 230px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(20, 156, 143, .35); outline-offset: 1px; border-color: var(--teal-500); }
+.toolbar .spacer { flex: 1; }
+
+label.field { display: grid; gap: 6px; font-size: 12px; color: var(--ink2); font-weight: 600; }
+label.field input, label.field select, label.field textarea {
+  font-weight: 400; width: 100%;
+}
+label.field textarea { min-height: 78px; resize: vertical; }
+label.field input[type="tel"], label.field input[type="email"], label.field input[type="url"] { direction: ltr; text-align: start; }
+
+/* File picker: the native control is hidden and the label stands in for it, so
+   the form stays in one language and one shape. */
+.file-pick { position: relative; display: inline-flex; align-items: center; }
+.file-pick input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-pick span {
+  border: 1px dashed var(--line2); border-radius: 10px; padding: 9px 14px;
+  font-size: 12.5px; background: var(--soft); color: var(--ink2); cursor: pointer;
+}
+.file-pick:hover span { border-color: var(--teal-500); color: var(--teal-700); }
+
+/* ===========================================================================
+   6. Tabs and filter chips
+   =========================================================================== */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.tab {
+  border: 1px solid var(--line); background: var(--surface);
+  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; color: var(--ink2);
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.tab:hover { border-color: var(--teal-300); color: var(--teal-700); }
+.tab.active {
+  background: linear-gradient(180deg, var(--teal-600), var(--teal-700));
+  color: #fff; border-color: var(--teal-700);
+  box-shadow: 0 6px 14px rgba(15, 128, 120, .24);
+}
+.tab.active .pill { background: rgba(255, 255, 255, .2); color: #fff; border-color: transparent; }
+.tab .pill { font-size: 10.5px; padding: 2px 7px; }
+
+/* ===========================================================================
+   7. The request stepper
+   =========================================================================== */
+.steps { display: flex; align-items: flex-start; margin: 6px 0 18px; }
+.step { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.step::before {
+  content: ''; position: absolute; top: 15px; inset-inline-start: -50%; width: 100%;
+  height: 3px; background: var(--line2);
+}
+.step:first-child::before { display: none; }
+.step.done::before, .step.now::before { background: var(--teal-500); }
+.step i {
+  position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700;
+  background: var(--line2); color: #fff; border: 3px solid var(--surface);
+}
+.step span { font-size: 12px; color: var(--ink3); text-align: center; }
+.step.done i { background: var(--teal-600); }
+.step.now i { background: var(--teal-600); box-shadow: 0 0 0 4px var(--teal-100); }
+.step.now span { color: var(--ink); font-weight: 700; }
+.step.stop i { background: var(--bad); }
+.step.stop span { color: var(--bad); font-weight: 700; }
+.step.next i { background: var(--soft); color: var(--ink3); border-color: var(--surface); box-shadow: inset 0 0 0 2px var(--line2); }
+
+/* ===========================================================================
+   8. Charts (drawn by App.ui.chart*, no library)
+   =========================================================================== */
+.chart { width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid line { stroke: var(--line); stroke-width: 1; }
+.chart-axis { font-size: 10.5px; fill: var(--ink3); font-family: var(--mono); direction: ltr; unicode-bidi: plaintext; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 12px; color: var(--ink2); }
+.chart-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-inline-end: 6px; }
+.chart-legend div { display: flex; align-items: center; }
+.chart-empty { padding: 26px; text-align: center; color: var(--ink3); font-size: 12.5px; }
+.chart-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+.donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.donut-wrap svg { width: 156px; height: 156px; flex: 0 0 auto; }
+.donut-center { font-size: 20px; font-weight: 700; fill: var(--ink); }
+.donut-center-sub { font-size: 10px; fill: var(--ink3); }
+.donut-legend { display: grid; gap: 7px; font-size: 12px; color: var(--ink2); flex: 1; }
+.donut-legend div { display: flex; align-items: center; gap: 8px; }
+.donut-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.donut-legend b { margin-inline-start: auto; font-family: var(--mono); font-size: 11.5px; color: var(--ink); }
+
+/* A slim progress bar, used for a collection rate and for report shares. */
+.meter { height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; border: 1px solid var(--line); }
+.meter i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--teal-500), var(--teal-700)); }
+
+/* ===========================================================================
+   9. Detail pages
+   =========================================================================== */
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; margin: 0; }
+.kv div { display: grid; gap: 3px; }
+.kv dt, .kv span { font-size: 11.5px; color: var(--ink3); }
+.kv dd, .kv b { margin: 0; font-weight: 600; font-size: 13px; color: var(--ink); }
+
+.section-head { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; }
+.section-head h2 { font-size: 18px; margin: 0; }
+
+.exc-card { border-inline-start: 4px solid var(--warn); background: linear-gradient(180deg, var(--warn-bg), var(--surface) 70%); }
+.exc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.exc-card p { margin: 4px 0; font-size: 13px; }
+.exc-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.exc-line:first-of-type { border-top: 0; }
+.exc-line p { margin: 2px 0 0; }
+
+.docs { display: grid; gap: 8px; }
+.doc { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; }
+.doc a { color: var(--teal-600); text-decoration: none; font-family: var(--mono); font-size: 11.5px; }
+
+/* Extracted document text: monospace, wraps, scrolls if long. */
+.ocr-block { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; background: var(--soft); }
+.ocr-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.ocr-text {
+  margin: 0; max-height: 190px; overflow: auto; white-space: pre-wrap;
+  font-size: 12.5px; line-height: 1.8; font-family: inherit; color: var(--ink2);
+}
+
+/* ===========================================================================
+   10. Modal, toast, alerts
+   =========================================================================== */
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; background: rgba(6, 28, 38, .5); backdrop-filter: blur(2px); display: grid; place-items: center; padding: 18px; z-index: 40; }
+.modal-card {
+  background: var(--surface); border-radius: var(--r-lg); width: min(580px, 100%);
+  max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
+  border: 1px solid var(--line);
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 17px; margin: 0; font-weight: 700; }
+.modal-body { padding: 18px 20px; overflow-y: auto; display: grid; gap: 14px; }
+.modal-foot { display: flex; justify-content: flex-start; gap: 9px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.icon-btn {
+  border: 1px solid var(--line2); background: var(--surface); color: var(--ink2);
+  width: 38px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+  cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.icon-btn:hover { background: var(--soft); color: var(--ink); }
+.modal .icon-btn { border: 0; background: transparent; width: 32px; height: 32px; }
+
+.toast[hidden] { display: none; }
+.toast {
+  position: fixed; inset-inline-start: 50%; transform: translateX(-50%); bottom: 26px;
+  background: var(--navy-800); color: #fff; padding: 12px 20px; border-radius: 12px;
+  font-size: 13px; z-index: 60; box-shadow: var(--shadow-lg);
+}
+html[dir="rtl"] .toast { transform: translateX(50%); }
+.toast.bad { background: var(--bad); }
+
+.bell { position: relative; }
+.bell-count {
+  position: absolute; top: -6px; inset-inline-start: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--bad); color: #fff; font-size: 10.5px; line-height: 18px;
+  font-family: var(--mono); font-weight: 700;
+}
+.bell-count.high { background: #e0533f; }
+
+.alerts-panel {
+  position: fixed; top: 74px; inset-inline-start: 26px; width: 390px; max-height: 70vh; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line2); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg); z-index: 35;
+}
+.alerts-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 16px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--surface); font-weight: 700;
+}
+.alerts-body { padding: 8px 10px 14px; }
+.alerts-group h4 { font-size: 11.5px; color: var(--ink3); margin: 12px 6px 6px; display: flex; gap: 8px; align-items: center; }
+
+.alert-item { display: flex; gap: 10px; padding: 10px 8px; border-radius: 10px; text-decoration: none; color: inherit; align-items: flex-start; }
+.alert-item:hover { background: var(--soft); }
+.alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--ink3); flex: none; }
+.alert-item.high .alert-dot { background: var(--bad); }
+.alert-item.medium .alert-dot { background: var(--warn); }
+.alert-text { display: flex; flex-direction: column; gap: 1px; }
+.alert-party { font-size: 12.5px; color: var(--ink2); }
+.alert-detail { font-size: 11.5px; color: var(--ink3); }
+.alerts-card .alerts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; }
+.alerts-card .alert-item { padding: 8px 6px; }
+.alerts-card .alert-text { gap: 0; }
+.alerts-card h3 { display: flex; align-items: center; gap: 10px; }
+.alerts-card h3 .btn { margin-inline-start: auto; }
+
+/* ===========================================================================
+   11. Query library, timeline, messages
+   =========================================================================== */
+.lib-wrap { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px; align-items: start; }
+.lib-domains { display: grid; gap: 4px; position: sticky; top: 12px; }
+.lib-domain {
+  width: 100%;
+  text-align: start; border: 1px solid transparent; background: transparent; border-radius: 10px;
+  padding: 9px 11px; font: inherit; font-size: 12.5px; color: var(--ink2); cursor: pointer;
+  display: flex; justify-content: space-between; gap: 8px;
+}
+.lib-domain:hover { background: var(--soft); }
+.lib-domain.active { background: var(--surface); border-color: var(--line2); color: var(--ink); font-weight: 700; box-shadow: var(--shadow-sm); }
+.lib-main { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.4fr); gap: 16px; align-items: start; }
+.lib-item {
+  display: grid; grid-template-columns: 56px 1fr; gap: 2px 10px; text-align: start; width: 100%;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 6px; font: inherit; cursor: pointer;
+}
+.lib-item:hover { border-color: var(--teal-300); }
+.lib-item.open { border-color: var(--teal-500); box-shadow: inset 0 0 0 1px var(--teal-100); }
+.lib-q { font-size: 12.5px; color: var(--ink); font-weight: 600; }
+.lib-en { grid-column: 2; font-size: 11px; color: var(--ink3); }
+.sql-box {
+  background: var(--navy-900); color: #d7e8e6; border: 1px solid var(--line);
+  border-radius: var(--r); padding: 12px 14px; font-family: var(--mono); font-size: 11.5px;
+  white-space: pre-wrap; direction: ltr; text-align: left; line-height: 1.7;
+}
+
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 16px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.timeline li:last-child { border-bottom: 0; }
+.tl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal-500); margin-top: 7px; box-shadow: 0 0 0 3px var(--teal-100); }
+.tl-user { font-size: 11.5px; color: var(--ink3); }
+.tl-change { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 11.5px; }
+.tl-change code { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: 11px; }
+
+.thread { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; }
+.thread li { display: flex; }
+.thread li.out { justify-content: flex-start; }
+.thread li.in { justify-content: flex-end; }
+.bubble { max-width: 70%; border: 1px solid var(--line); background: var(--soft); border-radius: 14px; padding: 9px 13px; font-size: 12.5px; }
+
+.setting-input { width: 220px; padding: 6px 9px; border: 1px solid var(--line2); border-radius: 9px; font-size: 12px; }
+
+/* ===========================================================================
+   12. Sign-in and registration
+   =========================================================================== */
+body.auth .top, body.auth .side, body.auth .alerts-panel, body.auth .page-head { display: none; }
+body.auth .shell { grid-template-columns: 1fr; }
+body.auth .main { padding: 0; }
+body.auth #view.view { display: grid; grid-template-columns: 46% 54%; min-height: 100vh; padding: 0; }
+
+.auth-brand {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center; gap: 16px;
+  padding: 48px 50px; color: #fff;
+  background:
+    radial-gradient(120% 90% at 20% 10%, rgba(20, 156, 143, .55) 0%, transparent 55%),
+    linear-gradient(160deg, var(--navy-700) 0%, var(--teal-700) 55%, var(--navy-900) 100%);
+}
+.auth-brand::before {
+  content: ''; position: absolute; inset-inline-end: -120px; top: -120px;
+  width: 380px; height: 380px; border-radius: 50%;
+  background: rgba(255, 255, 255, .06);
+}
+.auth-brand::after {
+  content: ''; position: absolute; inset-inline-start: -80px; bottom: -140px;
+  width: 320px; height: 320px; border-radius: 50%;
+  background: rgba(20, 156, 143, .18);
+}
+.auth-brand > * { position: relative; z-index: 1; }
+.auth-brand-top { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; }
+.auth-brand-top .brand-mark {
+  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .16); color: #fff; font-weight: 700; font-size: 14px;
+}
+.auth-brand h1 { margin: 6px 0 0; font-size: 30px; line-height: 1.45; font-weight: 700; max-width: 24ch; }
+.auth-brand p { margin: 0; font-size: 14px; line-height: 1.85; color: rgba(255, 255, 255, .88); max-width: 36ch; }
+.auth-points { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 9px; font-size: 13px; }
+.auth-points li { display: flex; gap: 10px; align-items: flex-start; color: rgba(255, 255, 255, .92); }
+.auth-points li::before {
+  content: '✓'; font-size: 11px; width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(255, 255, 255, .18); display: grid; place-items: center; flex: 0 0 auto; margin-top: 2px;
+}
+.auth-brand-foot { position: absolute; inset-inline-start: 50px; bottom: 24px; font-size: 11.5px; color: rgba(255, 255, 255, .6); }
+
+.auth-form { display: grid; place-items: center; padding: 40px 30px; background: var(--bg); position: relative; }
+body.auth .auth-card {
+  width: 100%; max-width: 400px; margin: 0; padding: 30px 30px 26px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(9, 29, 39, .1); display: grid; gap: 14px;
+}
+body.auth .auth-card h3 { margin: 0 0 2px; font-size: 22px; font-weight: 700; }
+body.auth .auth-card > p.muted { margin: 0; font-size: 12.5px; line-height: 1.8; }
+.auth-card .field { display: grid; gap: 6px; font-size: 12.5px; color: var(--ink2); font-weight: 600; }
+.auth-card input, .auth-card select { min-height: 44px; }
+.auth-card .btn.primary { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 4px; }
+.auth-card .auth-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.auth-card .auth-row label { display: flex; align-items: center; gap: 7px; color: var(--ink2); font-weight: 500; }
+.auth-card .auth-row input[type="checkbox"] { min-height: 0; width: 15px; height: 15px; accent-color: var(--teal-600); }
+.auth-card .auth-foot { font-size: 12px; color: var(--ink2); text-align: center; }
+.auth-card .auth-foot a { color: var(--teal-600); font-weight: 600; text-decoration: none; }
+.auth-tools { position: absolute; top: 22px; inset-inline-end: 26px; display: flex; gap: 8px; z-index: 2; }
+.auth-tools button {
+  font: inherit; font-size: 11.5px; font-weight: 600; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line2); background: var(--surface); color: var(--ink2); cursor: pointer;
+}
+.auth-tools button:hover { border-color: var(--teal-500); color: var(--teal-700); }
+
+/* ===========================================================================
+   13. Printable policy
+   =========================================================================== */
+.doc-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.paper {
+  background: #fff; color: #1f1b1c; max-width: 820px; margin: 0 auto 18px;
+  padding: 30px 36px; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 13px; line-height: 1.75; box-shadow: var(--shadow-sm);
+}
+.phead { border-bottom: 2px solid var(--teal-700); padding-bottom: 10px; margin-bottom: 14px; display: grid; gap: 4px; }
+.pbrand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.ptitle { font-size: 20px; font-weight: 700; }
+.pmeta { font-size: 12px; color: #6a6260; }
+.psec { margin-bottom: 14px; }
+.psec h4 { margin: 0 0 6px; font-size: 13.5px; color: var(--teal-700); }
+.prow { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px dotted #d8d0cc; padding: 3px 0; }
+.prow span { color: #6a6260; }
+.pprose { margin: 0; }
+.ptable { width: 100%; border-collapse: collapse; }
+.ptable th, .ptable td { border: 1px solid #d8d0cc; padding: 5px 8px; text-align: start; }
+.ptable .num { text-align: end; white-space: nowrap; }
+.ptable .ptotal td { font-weight: 700; background: #f2f7f5; }
+.pwords { margin: 8px 0 0; font-weight: 600; }
+.pconditions { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; }
+.pageno { text-align: center; font-size: 11px; color: #6a6260; margin-top: 16px; }
+
+@media print {
+  @page { size: A4; margin: 11mm; }
+  body { background: #fff; }
+  .top, .side, .alerts-panel, .doc-toolbar, #modal, .toast, .page-head { display: none !important; }
+  .app, .shell { display: block; }
+  .main { padding: 0; }
+  .paper { border: 0; border-radius: 0; margin: 0; padding: 0; max-width: none; page-break-after: always; font-size: 9.6pt; line-height: 1.55; box-shadow: none; }
+  .psec { margin-bottom: 8px; }
+  .prow { padding: 1.5px 0; }
+  .ptable th, .ptable td { padding: 2.5px 6px; }
+  .phead { margin-bottom: 8px; padding-bottom: 6px; }
+  .pwords { margin-top: 5px; }
+  .pconditions { gap: 3px; }
+  .paper:last-of-type { page-break-after: auto; }
+}
+
+/* ===========================================================================
+   14. Empty and error states
+   =========================================================================== */
+.empty { padding: 30px; text-align: center; color: var(--ink3); font-size: 13px; }
+.err { background: var(--bad-bg); color: var(--bad); padding: 14px 16px; border-radius: var(--r); font-size: 13px; border: 1px solid rgba(176, 58, 49, .18); }
+input::placeholder, textarea::placeholder { color: var(--ink3); opacity: 1; }
+
+/* ===========================================================================
+   15. Narrower windows
+   =========================================================================== */
+@media (max-width: 1180px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-split { grid-template-columns: 1fr; }
+  .lib-main { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 74px minmax(0, 1fr); }
+  .side { padding: 12px 8px; }
+  .nav a { justify-content: center; padding: 10px 0; }
+  .nav a span { display: none; }
+  .side-foot { display: none; }
+  .main { padding: 16px 14px 34px; }
+  .top-sub, .top-tagline { display: none; }
+  .top-wave { width: 30%; }
+  .grid2, .grid3 { grid-template-columns: 1fr; }
+  body.auth #view.view { grid-template-columns: 1fr; }
+  .auth-brand { display: none; }
+  .page-head h1 { font-size: 21px; }
+}
+
+/* A KPI tile that is also a link: the customer portal's three shortcuts. */
+a.tile-link { text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+a.tile-link:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--teal-300); }
+
+/* A product card in the customer portal: the same card, a little denser. */
+.product-card { background: var(--soft); display: grid; gap: 10px; align-content: start; }
+.product-card .card-head { margin-bottom: 0; }
+.product-card p { margin: 0; min-height: 34px; }
+.product-card .btn { justify-self: start; }
+
+/* The language switch holds a whole word ("English" / "العربية"), so it is
+   wider than the square icon buttons beside it. */
+.lang-btn { width: auto; min-width: 68px; padding: 0 12px; font-size: 11.5px; font-weight: 600; }
+
+/* In the dark theme the cream wave would glare against the navy bar, so it
+   takes a dark surface of its own and the tagline turns light with it. */
+[data-theme="dark"] .top-wave { background: #0d2029; }
+[data-theme="dark"] .top-wave::after { background: rgba(22, 163, 150, .18); }
+[data-theme="dark"] .top-tagline { color: #dbe8ec; }
+
+/* ===== Reference pass (2026-12-20) =====================================
+   The client reads the page itself as the design: a neutral light page, flat
+   white cards with a soft border, a solid navy bar with a small logo, and no
+   cream block behind the header. Everything here overrides the first pass. */
+:root {
+  --cream: #f7f8f9;
+  --page: #f7f8f9;
+}
+body { background: #f7f8f9; }
+.top {
+  background: #0b2733;
+  min-height: 58px;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.top-wave, .top-tagline, .top-sep, .top-sub { display: none !important; }
+.top-brand b { font-size: 18px; }
+.logo-mark, .logo-mark svg { width: 30px; height: 30px; }
+.side { background: #0b2733; }
+.side a { padding: 9px 12px; font-size: 13px; }
+.card { border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 32, 40, .05); border-color: #e8ecef; }
+.kpi { padding: 18px 20px; }
+.kpi .kpi-ico { display: none; }
+.kpi b { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -.3px; }
+.kpi h3 { font-size: 13px; font-weight: 500; color: #6b7c86; order: 2; }
+.kpi span { order: 3; font-size: 11.5px; color: #93a3ab; }
+.btn.primary, .btn.primary:link { background: #0e7c6b; border-color: #0e7c6b; border-radius: 10px; }
+.btn { border-radius: 10px; }
+thead th { background: #f4f6f7; color: #5d6f79; font-weight: 600; font-size: 12px; }
+tbody tr { border-color: #eef1f3; }
+.hero { background: linear-gradient(115deg, #0f8078 0%, #0b5f57 55%, #0a3b3f 100%); border-radius: 16px; }
+
+/* Pager under every table, as in the reference: small numbered squares with the
+   current page filled. */
+.pager {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 14px 4px 4px; flex-wrap: wrap;
+}
+.pager .pg {
+  min-width: 30px; height: 30px; padding: 0 8px;
+  display: inline-grid; place-items: center;
+  border: 1px solid #e3e8eb; background: #fff; color: #4c6069;
+  border-radius: 8px; font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.pager .pg:hover:not(:disabled) { border-color: #b9cdd3; color: #0b2733; }
+.pager .pg.on { background: #0e7c6b; border-color: #0e7c6b; color: #fff; font-weight: 700; }
+.pager .pg:disabled { opacity: .45; cursor: default; }
+.pager .gap { border: 0; background: none; color: #93a3ab; }
+.table-wrap table { margin: 0; }
+
+/* A slimmer sidebar that keeps its labels. */
+.shell { grid-template-columns: 214px minmax(0, 1fr); }
+.side { padding: 14px 10px 12px; gap: 8px; }
+.side a { padding: 8px 10px; font-size: 12.5px; gap: 8px; border-radius: 9px; }
+.side a svg { width: 15px; height: 15px; }
+.side .side-foot { font-size: 11px; }
+
+/* The sign-in screen follows the same page: white form on the neutral page,
+   dark teal panel beside it. */
+body.auth .auth-form { background: #fff; }
+.auth-brand { background: linear-gradient(160deg, #0b3b46 0%, #0e6a63 60%, #0f8078 100%); }
+
+/* ===== Reference pass 2: the rail, the numbers, the row chevron ==========
+   The client asked for the reference exactly: an icon-only rail with the label
+   on hover, number-and-label tiles with nothing else in them, and one chevron
+   at the end of every table row. */
+.shell { grid-template-columns: 64px minmax(0, 1fr); }
+.side { padding: 12px 8px 10px; gap: 6px; align-items: center; }
+.side a {
+  position: relative; display: grid; place-items: center;
+  width: 44px; height: 40px; padding: 0; border-radius: 11px; gap: 0;
+}
+.side a span { display: none; }
+.side a svg { width: 18px; height: 18px; }
+.side a.on { background: #0f8078; color: #fff; }
+.side a::after {
+  content: attr(title);
+  position: absolute; inset-inline-end: calc(100% + 10px); top: 50%;
+  transform: translateY(-50%);
+  background: #0b2733; color: #fff; font-size: 12px; font-weight: 600;
+  padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .12s ease; z-index: 60;
+}
+.side a:hover::after { opacity: 1; }
+.side .side-foot { padding: 0; justify-content: center; }
+.side .side-foot span, .side .side-foot b { display: none; }
+.side .side-foot .dot { margin: 0; }
+
+/* Tiles carry a number and a label, nothing else. */
+.kpi span { display: none; }
+.kpi h3 { order: 2; }
+.kpi b { font-size: 28px; }
+
+/* One chevron closes every row. */
+.row-go {
+  display: inline-grid; place-items: center; width: 28px; height: 28px;
+  border: 1px solid #e3e8eb; background: #fff; color: #7b8c95;
+  border-radius: 8px; cursor: pointer;
+}
+.row-go:hover { border-color: #0e7c6b; color: #0e7c6b; }
+.row-go svg { width: 14px; height: 14px; }
+html[dir="rtl"] .row-go svg { transform: scaleX(-1); }
+td:has(> .row-go) { width: 44px; text-align: center; }
+
+/* The welcome banner is the two lines from the reference and nothing else. */
+.hero { min-height: 132px; display: grid; align-content: center; padding-inline: 34px; }
+.hero h2 { font-size: 24px; }
+.hero p { font-size: 14px; }
+.hero .hero-stats { display: none; }
+.hero .hero-art { inset-inline-start: 26px; }
+
+/* The sign-in screen: dark teal panel, cream form side. */
+body.auth .auth-form { background: #f8f5ef; }
+
+/* The illustration sits on the inline-start edge of the banner, clear of the
+   two lines of text, exactly as it does in the reference. */
+.hero .hero-art { inset-inline-start: 26px; inset-inline-end: auto; top: 50%; transform: translateY(-50%); }
+
+/* The banner is the tallest block on the page in the reference, with the
+   illustration on one edge and two lines of type on the other. */
+.hero { min-height: 196px; border-radius: 18px; }
+.hero h2 { font-size: 30px; margin-bottom: 8px; }
+.hero p { font-size: 15px; }
+.hero .hero-art svg { width: 108px; height: 108px; }
+.hero .hero-art { inset-inline-start: 34px; }
+.kpi { padding: 22px 22px 20px; min-height: 96px; align-content: center; }
+.kpi b { font-size: 32px; }
+.kpi h3 { font-size: 13.5px; margin-top: 2px; }
+.chart-split { grid-template-columns: 1fr 1.6fr; gap: 16px; }
+
+/* The illustration belongs on the far edge from the text: in Arabic that is
+   the left of the banner, in English the right. */
+html[dir="rtl"] .hero .hero-art { inset-inline-end: 40px; inset-inline-start: auto; }
+.hero { padding-inline-start: 150px; }
+
+/* The list toolbar: one wide search field with a round icon button beside it,
+   as in the reference. */
+.toolbar input { min-width: 340px; flex: 0 1 420px; }
+.btn.icon-only { width: 38px; height: 38px; padding: 0; display: inline-grid; place-items: center; }
+.btn.icon-only svg { width: 17px; height: 17px; }
+.card-head .btn.primary.small { padding: 9px 16px; font-size: 13px; }
+
+/* Number tiles: the number is the loudest thing on the card, the label under
+   it is quiet, and the padding is generous, as in the reference. */
+.kpi { padding: 26px 24px 22px; min-height: 108px; }
+.kpi b { font-size: 34px; line-height: 1.15; letter-spacing: -.6px; }
+.kpi h3 { font-size: 12.5px; color: #7d8d95; font-weight: 500; }
+.hero .hero-art { width: 240px; height: 150px; opacity: .95; }
+.hero .hero-art svg { width: 240px; height: 150px; }
+.hero { min-height: 190px; }
+
+/* The sign-in split: the dark panel sits on the left in both languages, with
+   the form on the right, exactly as in the reference. */
+body.auth #view.view { direction: ltr; grid-template-columns: 46% 54%; }
+body.auth #view.view > * { direction: rtl; }
+html[lang="en"] body.auth #view.view > * { direction: ltr; }
+
+/* Row actions sit in one line with air between them, never stacked. */
+td:has(.btn) { white-space: nowrap; }
+td .btn + .btn { margin-inline-start: 6px; }
+.btn.small { padding: 5px 11px; font-size: 12px; }
+tbody td { padding-top: 12px; padding-bottom: 12px; }
+
+/* The sign-in panel carries the same shield as the banner, over faint rings and
+   a city line, so the two screens read as one system. */
+.auth-brand { display: flex; flex-direction: column; justify-content: center; }
+.auth-art { position: absolute; inset-block-start: 50%; inset-inline-end: -40px; transform: translateY(-58%); opacity: .9; }
+.auth-art svg { width: 380px; height: 285px; }
+.auth-brand h1, .auth-brand p, .auth-points, .auth-brand-top { position: relative; z-index: 1; }
+
+/* The alerts card is a short list, not a stretched panel: six rows, then the
+   button to the full list. */
+.alerts-card { min-height: 0; align-self: start; }
+.alerts-card .alerts-list { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.alerts-card .alert-item, .alerts-card a.alert { padding: 9px 10px; }
+
+/* Product cards on the customer portal are white like every other card. */
+.product-card { background: #fff; }
+
+/* Horizontal bars for the report charts: one row per product, the name on its
+   own line, the value at the end of the bar. */
+.bars-h { display: grid; gap: 9px; padding: 4px 0 2px; }
+.bar-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
+.bar-label { font-size: 12.5px; color: #45565f; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 12px; background: #eef2f4; border-radius: 999px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; }
+.bar-value { font-size: 12.5px; color: #0b2733; text-align: end; }
+
+/* ===== A sidebar that can be resized, and folded to its icons ============
+   The rail keeps its width in --side-w, set by js/sidebar.js from what the
+   reader dragged last time. Past 150px the labels come back; under it the
+   names live in the tooltip only. */
+body:not(.auth) .shell { grid-template-columns: var(--side-w, 64px) minmax(0, 1fr); transition: grid-template-columns .08s ease; }
+body.side-dragging:not(.auth) .shell { transition: none; }
+.side { position: relative; }
+
+.side-toggle {
+  width: 44px; height: 34px; margin: 0 auto 2px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06);
+  color: #cfe0e6; border-radius: 10px; cursor: pointer;
+}
+.side-toggle:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+body.side-wide .side-toggle { width: 100%; margin-inline: 0; }
+
+.side-grip {
+  position: absolute; inset-block: 0; inset-inline-start: -3px; width: 7px;
+  cursor: col-resize; z-index: 30; background: transparent;
+}
+.side-grip::after {
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: 3px; width: 1px;
+  background: rgba(255, 255, 255, .16);
+}
+.side-grip:hover::after, .side-dragging .side-grip::after { background: #149c8f; width: 2px; }
+
+/* The wide rail: names beside the icons, no tooltip needed. */
+body.side-wide .side { align-items: stretch; padding: 12px 10px 10px; }
+body.side-wide .side a {
+  width: 100%; height: 40px; display: flex; align-items: center;
+  justify-content: flex-start; gap: 10px; padding: 0 12px;
+}
+body.side-wide .side a span {
+  display: inline; font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.side-wide .side a::after { display: none; }
+body.side-wide .side .side-foot { align-items: flex-start; }
+body.side-wide .side .side-foot span, body.side-wide .side .side-foot b { display: inline; }
+
+/* A narrow rail must never push the tables off the page: they scroll instead. */
+.table-wrap { overflow-x: auto; }
+.main { min-width: 0; }
+
+/* Dark theme after the light-first reference pass: the page heading, the table
+   head and the pager were still light and read as blank bands. */
+[data-theme="dark"] .page-title h1, [data-theme="dark"] #title { color: #eef4f6; }
+[data-theme="dark"] .page-title p, [data-theme="dark"] #subtitle { color: #9fb3bb; }
+[data-theme="dark"] thead th { background: #16262e; color: #a9bcc4; border-color: #22343d; }
+[data-theme="dark"] tbody tr { border-color: #1d2e37; }
+[data-theme="dark"] tbody tr:hover { background: #16262e; }
+[data-theme="dark"] .pager .pg { background: #14232b; border-color: #22343d; color: #b7c8cf; }
+[data-theme="dark"] .pager .pg.on { background: #149c8f; border-color: #149c8f; color: #04231f; }
+[data-theme="dark"] .row-go { background: #14232b; border-color: #22343d; color: #9fb3bb; }
+[data-theme="dark"] .card { border-color: #1e2f38; }
+[data-theme="dark"] .bar-track { background: #17262e; }
+[data-theme="dark"] .bar-label, [data-theme="dark"] .bar-value { color: #c3d2d8; }
+
+/* ===== Dark mode sweep =====================================================
+   The page background was pinned to the light value by the reference pass, so
+   the whole shell stayed pale under the dark theme. It follows the theme now,
+   and the last few light-only pieces (buttons, toasts, the sign-in form side)
+   get their own dark values. */
+:root { --bg: #f7f8f9; }
+body { background: var(--bg); }
+
+[data-theme="dark"] .btn:not(.primary):not(.danger) { background: #14232b; border-color: #22343d; color: #cfe0e6; }
+[data-theme="dark"] .btn:not(.primary):not(.danger):hover { background: #1a2c35; border-color: #2f4753; }
+[data-theme="dark"] .toast { background: #123b3a; color: #eafaf7; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+[data-theme="dark"] .toast.bad { background: #4a1f24; color: #ffd2cc; }
+[data-theme="dark"] select option { background: #101d24; color: #e9f0f2; }
+[data-theme="dark"] ::placeholder { color: #6f858e; }
+[data-theme="dark"] body.auth .auth-form { background: #0b1519; }
+[data-theme="dark"] .auth-card { background: #101d24; }
+[data-theme="dark"] .alerts-panel { box-shadow: 0 18px 40px rgba(0, 0, 0, .55); }
+[data-theme="dark"] .empty { color: #8fa3ac; }
+[data-theme="dark"] .side-foot { color: #8fa3ac; }
+
+/* :root and [data-theme="dark"] carry the same weight, so the dark block has to
+   restate the page colour after the light default. */
+[data-theme="dark"] { --bg: #0a1419; }
+[data-theme="dark"] body { background: #0a1419; }
+
+/* Payment form: the card block is one card, and the expiry and the CVV share a
+   row the way they do on a real checkout. */
+.pay-group { display: grid; gap: 12px; }
+.pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pay-group[hidden] { display: none; }
